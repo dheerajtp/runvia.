@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 
 import { askTasks } from '../helper/src/askTasks';
-import { entryReader } from '../helper/src/entries';
+import { entryReader, question, refusal } from '../helper/src/entries';
 import { runTask, type Claude } from '../helper/src/runTask';
 
 function run(claude: Claude, trusted = false) {
@@ -32,15 +32,52 @@ it('marks a task stopped when Claude fails to start', async () => {
   expect(statuses).toEqual(['stopped']);
 });
 
-it('waits, and never approves, when Claude asks for permission', async () => {
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+it('waits for the owner, then does exactly what the answer says', async () => {
+  for (const [answer, behavior] of [['allow', 'allow'], ['deny', 'deny']] as const) {
+    const calls: string[] = [];
+    let checks = 0;
+    const client = {
+      rpc: async (name: string, args: { new_status?: string; detail?: string }) => {
+        calls.push(args.new_status ?? args.detail ?? name);
+        // No answer at first, and an error: neither may approve.
+        const data = name !== 'take_permission_answer' ? 'id' : ++checks > 2 ? answer : null;
+        return { data, error: checks === 2 && name === 'take_permission_answer' ? {} : null };
+      },
+    } as never;
+    const answered = jest.fn();
+    const claude: Claude = async function* ({ options }) {
+      answered((await options.canUseTool!('Bash', { command: 'npm test' }, { signal: new AbortController().signal } as never))!.behavior);
+      yield result('success');
+    };
+
+    await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick });
+
+    expect(answered).toHaveBeenCalledWith(behavior);
+    expect(calls.filter((call) => call !== 'take_permission_answer')).toEqual(['start_task', 'npm test', 'waiting', 'close_permission_request', 'working', 'finished']);
+  }
+});
+
+it('leaves a question waiting, and denies a request whose task has ended', async () => {
+  const stop = new AbortController();
   const answered = jest.fn();
   const { statuses } = run(async function* ({ options }) {
-    answered(await options.canUseTool!('Bash', {}, { signal: new AbortController().signal } as never));
+    answered((await options.canUseTool!('AskUserQuestion', {}, { signal: stop.signal } as never))!.behavior);
   });
-  await new Promise((resolve) => setImmediate(resolve));
-
+  await tick();
   expect(statuses).toEqual(['waiting']);
   expect(answered).not.toHaveBeenCalled();
+  stop.abort();
+  await tick();
+  expect(answered).toHaveBeenCalledWith('deny');
+});
+
+it('shows the whole request, and the full path only outside the project', () => {
+  expect(question('Bash', { command: 'rm -rf build', description: 'Tidy up' }, '/p')).toEqual({ title: 'Run this command?', detail: 'rm -rf build' });
+  expect(question('Edit', { file_path: '/p/src/a.ts' }, '/p').detail).toBe('src/a.ts');
+  expect(question('Write', { file_path: '/home/.ssh/config' }, '/p').detail).toBe('/home/.ssh/config');
+  expect(question('WebFetch', { url: 'https://example.com' }, '/p').detail).toContain('https://example.com');
 });
 
 it('starts a task only for a folder that exists', async () => {
@@ -83,6 +120,11 @@ it('sends messages and finished actions, never commands, output or subagent chat
     { kind: 'did', body: 'Edited totals.ts' },
     { kind: 'did', body: 'Ran a command (did not work)' },
   ]);
+  const denied = [
+    says('assistant', [{ type: 'tool_use', id: '3', name: 'Bash', input: { command: 'rm x' } }]),
+    says('user', [{ type: 'tool_result', tool_use_id: '3', content: refusal, is_error: true }]),
+  ];
+  expect(denied.flatMap(read)).toEqual([{ kind: 'did', body: 'You denied a request' }]);
 });
 
 it('retries an entry under the same id, in order, before the task is finished', async () => {

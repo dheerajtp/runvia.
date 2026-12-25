@@ -2,7 +2,7 @@ import type { CanUseTool, Options, SDKMessage } from '@anthropic-ai/claude-agent
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
-import { entryReader, type Entry } from './entries.ts';
+import { entryReader, question, refusal, type Entry } from './entries.ts';
 
 export type Claude = (input: { prompt: string; options: Options }) => AsyncIterable<SDKMessage>;
 
@@ -10,9 +10,10 @@ type Task = { prompt: string; folder: string; folderName: string; trusted: boole
 type Tools = { claude: Claude; env: Options['env']; say: (line: string) => void; wait: (seconds: number) => Promise<unknown> };
 
 const retrySeconds = 5;
+const answerCheckSeconds = 2;
 const words = { working: 'is working', waiting: 'is waiting for an answer', finished: 'finished', stopped: 'stopped' };
 
-/** Runs one Claude Code task and keeps its status on the server. Never approves anything itself. */
+/** Runs one Claude Code task and keeps its status on the server. Approves only what the owner approved in the app. */
 export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted }: Task, { claude, env, say, wait }: Tools) {
   const title = prompt.slice(0, 100);
   const started = await client.rpc('start_task', { title, folder: folderName });
@@ -38,10 +39,36 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
   };
   const read = entryReader();
 
-  // Permission requests and questions both land here. They stay unanswered until the app can answer them.
-  const canUseTool: CanUseTool = (_tool, _input, { signal }) => {
-    void report('waiting');
-    return new Promise((resolve) => signal.addEventListener('abort', () => resolve({ behavior: 'deny', message: 'The task ended.' })));
+  let open = 0; // requests and questions Claude is waiting on
+  let ended = false;
+  const waiting = () => void (latest !== 'waiting' && report('waiting'));
+
+  // Permission requests and questions both land here. Questions stay unanswered until the app can answer them.
+  const canUseTool: CanUseTool = async (tool, input, { signal }) => {
+    const over = () => signal.aborted || ended;
+    const denied = (message: string) => ({ behavior: 'deny' as const, message });
+    open++;
+    if (tool === 'AskUserQuestion') {
+      waiting();
+      return new Promise((resolve) => signal.addEventListener('abort', () => resolve(denied('The task ended.'))));
+    }
+    const request = randomUUID();
+    const asked = { request, task: started.data, ...question(tool, input, folder) };
+    while (!over() && (await client.rpc('ask_permission', asked)).error) await wait(retrySeconds);
+    if (!over()) waiting();
+    let answer: unknown;
+    while (!over() && !answer) {
+      await wait(answerCheckSeconds);
+      answer = (await client.rpc('take_permission_answer', { request })).data; // nothing while offline
+    }
+    const stopped = over();
+    // Not awaited: an approved tool need not wait for the card to be cleared.
+    void (async () => {
+      while ((await client.rpc('close_permission_request', { request })).error && !ended) await wait(retrySeconds);
+    })();
+    if (--open === 0 && !stopped) void report('working');
+    if (stopped) return denied('The task ended.');
+    return answer === 'allow' ? { behavior: 'allow' } : denied(refusal);
   };
 
   say(`"${title}" ${words.working}.`);
@@ -57,6 +84,7 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
   } catch (error) {
     say((error as Error).message);
   }
+  ended = true;
   await sent; // so a finished task already shows everything it said
   await report(finished ? 'finished' : 'stopped');
 }

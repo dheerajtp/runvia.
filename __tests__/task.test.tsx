@@ -1,20 +1,25 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import TaskScreen from '../src/app/task/[id]';
 
 const id = '00000000-0000-0000-0000-0000000000f1';
 let mockId = id;
 const mockRead = jest.fn();
+const mockAnswer = jest.fn(async () => null);
 
 jest.mock('expo-router', () => ({ Link: () => null, useLocalSearchParams: () => ({ id: mockId }) }));
 jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: { name: 'Test Mac', online: true } }) }));
-jest.mock('@/services/tasks', () => ({ readTask: (task: string) => mockRead(task) }));
+jest.mock('@/services/tasks', () => ({
+  readTask: (task: string) => mockRead(task),
+  answerPermission: (...args: unknown[]) => mockAnswer(...(args as [])),
+}));
 
 it('shows what the task said and did', async () => {
   const now = new Date().toISOString();
   mockRead.mockResolvedValue({
     data: {
       task: { id, title: 'Fix the tests', folder: 'api', status: 'working', updated_at: now },
+      requests: [],
       entries: [{ id: '1', kind: 'said', body: 'On it.', created_at: now }, { id: '2', kind: 'did', body: 'Edited a.ts', created_at: now }],
     },
   });
@@ -22,6 +27,24 @@ it('shows what the task said and did', async () => {
   expect(await screen.findByText('On it.')).toBeOnTheScreen();
   expect(screen.getByText('Edited a.ts')).toBeOnTheScreen();
   expect(screen.getByText('Claude Code · api · Working')).toBeOnTheScreen();
+  await view.unmount();
+});
+
+it('shows what is asked and sends the answer; a cut request can only be denied', async () => {
+  const asked = (id: string, detail: string, whole: boolean) => ({ id, title: 'Run this command?', detail, whole, answered: false });
+  mockRead.mockResolvedValue({
+    data: {
+      task: { id, title: 'Fix', folder: 'api', status: 'waiting', updated_at: new Date().toISOString() },
+      entries: [],
+      requests: [asked('r1', 'npm test', true), asked('r2', 'very long', false)],
+    },
+  });
+  const view = await render(<TaskScreen />);
+  expect(await screen.findByText('npm test')).toBeOnTheScreen();
+  expect(screen.getAllByText('Approve once')).toHaveLength(1);
+  await fireEvent.press(screen.getByText('Approve once'));
+  expect(mockAnswer).toHaveBeenCalledWith('r1', true);
+  expect(screen.getByText('Sending your answer to your Mac…')).toBeOnTheScreen();
   await view.unmount();
 });
 

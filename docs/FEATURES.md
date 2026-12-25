@@ -7,7 +7,7 @@
 - [x] 3. See whether the Mac is online, and disconnect it
 - [x] 4. Start a Claude Code task on the Mac through Runvia and see it as working, waiting or finished
 - [x] 5. Read what the task is doing and saying
-- [ ] 6. Approve or refuse its permission requests
+- [x] 6. Approve or refuse its permission requests
 - [ ] 7. Answer its questions
 - [ ] 8. Send it a follow-up message, or stop it
 - [ ] 9. Start a Codex task through Runvia and see its status

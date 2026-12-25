@@ -1,7 +1,10 @@
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
-import { basename } from 'node:path';
+import { basename, isAbsolute, relative } from 'node:path';
 
 export type Entry = { kind: 'said' | 'did'; body: string };
+
+/** What Claude is told when the owner presses Deny, and how that is recognised afterwards. */
+export const refusal = 'The user denied this in Runvia.';
 
 /** A short line for one tool call. Never includes commands, file contents or full paths. */
 function action(tool: string, input: Record<string, unknown>) {
@@ -13,6 +16,22 @@ function action(tool: string, input: Record<string, unknown>) {
   if (tool === 'Grep' || tool === 'Glob') return 'Searched the project';
   if (tool === 'WebSearch' || tool === 'WebFetch') return 'Looked something up online';
   return 'Used another tool';
+}
+
+/** What the owner must read to approve one tool call. Nothing is left out; the server marks what is too long. */
+export function question(tool: string, input: Record<string, unknown>, folder: string) {
+  const path = String(input.file_path ?? input.notebook_path ?? '');
+  const inside = relative(folder, path);
+  // Outside the project the full path shows, so it cannot pass for a project file.
+  const file = inside && !inside.startsWith('..') && !isAbsolute(inside) ? inside : path;
+  const [title, detail] =
+    tool === 'Bash' ? [input.dangerouslyDisableSandbox ? 'Run this command outside the sandbox?' : 'Run this command?', String(input.command ?? '')]
+    : path && tool === 'Read' ? ['Read this file?', file]
+    : path && tool === 'Write' ? ['Write this file?', file]
+    : path && (tool === 'Edit' || tool === 'NotebookEdit') ? ['Edit this file?', file]
+    : [`Use ${tool}?`, ''];
+  // the database refuses NUL and empty text, which would retry forever
+  return { title, detail: (detail || JSON.stringify(input, null, 2)).replaceAll('\0', '\uFFFD') };
 }
 
 /**
@@ -34,7 +53,8 @@ export function entryReader() {
         started.set(block.id, action(block.name, block.input as Record<string, unknown>).replaceAll('\0', ''));
       } else if (block.type === 'tool_result') {
         const line = started.get(block.tool_use_id);
-        if (line) entries.push({ kind: 'did', body: block.is_error ? `${line} (did not work)` : line });
+        const refused = block.is_error && JSON.stringify(block.content ?? '').includes(refusal);
+        if (line) entries.push({ kind: 'did', body: refused ? 'You denied a request' : block.is_error ? `${line} (did not work)` : line });
       }
     }
     return entries;

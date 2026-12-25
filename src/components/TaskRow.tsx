@@ -5,7 +5,7 @@ import type { TaskRowData } from '@/hooks/useTasks';
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 
-const notes = { waiting: "You can't reply from Runvia yet. To carry on, start this task again in Claude Code on your Mac.", working: '', finished: '', stopped: 'Stopped' };
+const notes = { waiting: 'Claude is waiting for you. Open the task to see what it needs.', working: '', finished: '', stopped: 'Stopped' };
 
 export function TaskRow({ task }: { task: TaskRowData }) {
   const theme = useTheme();
