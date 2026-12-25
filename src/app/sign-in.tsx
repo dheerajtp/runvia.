@@ -11,7 +11,7 @@ export default function SignIn() {
   const signingUp = form.mode === 'signUp';
   const title = signingUp ? 'Create account' : 'Sign in';
   return (
-    <ScreenFrame title={title} line="Watch and answer the coding agents on your Mac.">
+    <ScreenFrame title={title} line="Watch and answer the coding agents on your Mac." busy={form.busy}>
       <ModeSwitch mode={form.mode} busy={form.busy} onChange={form.setMode} />
       <Card>
         <Field

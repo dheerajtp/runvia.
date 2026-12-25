@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LoadingOverlay } from '@/components/LoadingOverlay';
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 
-type Props = { title: string; line: string; showBrand?: boolean; children: ReactNode };
+type Props = { title: string; line: string; showBrand?: boolean; busy: boolean; children: ReactNode };
 
-export function ScreenFrame({ title, line, showBrand = true, children }: Props) {
+export function ScreenFrame({ title, line, showBrand = true, busy, children }: Props) {
   const theme = useTheme();
   const narrow = useWindowDimensions().width <= 860;
   const side = { paddingHorizontal: narrow ? 16 : 32 };
@@ -27,6 +28,7 @@ export function ScreenFrame({ title, line, showBrand = true, children }: Props) 
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <LoadingOverlay visible={busy} />
     </SafeAreaView>
   );
 }

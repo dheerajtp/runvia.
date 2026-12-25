@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 
+import { LoadingOverlay } from '@/components/LoadingOverlay';
 import '@/config';
 import { useSession } from '@/hooks/useSession';
 import { fontFiles } from '@/theme/fonts';
@@ -15,7 +16,12 @@ export default function Layout() {
   const background = { flex: 1, backgroundColor: theme.background };
 
   // A font that fails to load must not block the app.
-  if (loading || (!fontsLoaded && !fontError)) return <View style={background} />;
+  if (loading || (!fontsLoaded && !fontError))
+    return (
+      <View style={background}>
+        <LoadingOverlay visible />
+      </View>
+    );
 
   return (
     <>

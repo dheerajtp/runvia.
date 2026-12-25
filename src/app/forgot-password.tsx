@@ -18,6 +18,7 @@ export default function ForgotPassword() {
   useHoldWhileSaving(form);
   return (
     <ScreenFrame
+      busy={form.busy}
       title={onCodeStep ? 'Set a new password' : 'Forgot password'}
       line={
         onCodeStep
