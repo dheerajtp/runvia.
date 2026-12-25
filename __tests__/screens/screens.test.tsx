@@ -31,11 +31,11 @@ function resetForm(over: Partial<ReturnType<typeof useForgotPassword>> = {}) {
   return form;
 }
 
-it('signs in: submits with the button or Enter, switches mode, links to reset', async () => {
+it('signs in: submits with the button or Enter, switches mode, has no reset link', async () => {
   const form = signInForm();
   await render(<SignIn />);
   expect(screen.getByRole('tab', { name: 'Sign in' })).toBeSelected();
-  expect(screen.getByText('Forgot password?')).toBeOnTheScreen();
+  expect(screen.queryByText('Forgot password?')).toBeNull();
   expect(screen.getByPlaceholderText('Your password')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
   await fireEvent(screen.getByLabelText('Password'), 'submitEditing');

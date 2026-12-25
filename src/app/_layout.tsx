@@ -26,6 +26,9 @@ export default function Layout() {
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+        {/* Password reset returns when email is set up. */}
+        <Stack.Protected guard={false}>
           <Stack.Screen name="forgot-password" />
         </Stack.Protected>
       </Stack>

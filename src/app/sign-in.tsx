@@ -1,11 +1,8 @@
-import { StyleSheet } from 'react-native';
-
 import { Card } from '@/components/Card';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Field } from '@/components/Field';
 import { MainButton } from '@/components/MainButton';
 import { ModeSwitch } from '@/components/ModeSwitch';
-import { NavLink } from '@/components/NavLink';
 import { ScreenFrame } from '@/components/ScreenFrame';
 import { useSignInForm } from '@/hooks/useSignInForm';
 
@@ -37,18 +34,9 @@ export default function SignIn() {
           secureTextEntry
           autoComplete={signingUp ? 'new-password' : 'current-password'}
         />
-        {!signingUp && (
-          <NavLink href="/forgot-password" style={styles.forgot}>
-            Forgot password?
-          </NavLink>
-        )}
         <ErrorMessage message={form.error} />
         <MainButton title={title} busy={form.busy} onPress={form.submit} />
       </Card>
     </ScreenFrame>
   );
 }
-
-const styles = StyleSheet.create({
-  forgot: { alignSelf: 'flex-end', marginTop: -12, marginBottom: 8 },
-});
