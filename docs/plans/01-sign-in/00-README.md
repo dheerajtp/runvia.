@@ -2,7 +2,7 @@
 
 Approved 2026-12-25. Master plan: [`../../PLAN.md`](../../PLAN.md). Feature 1 of [`../../FEATURES.md`](../../FEATURES.md).
 
-Base commit: c12baa4 (replace once the new design drawings are committed)
+Base commit: the commit after 5e3cccc (plan and drawings)
 Time limit: stop at 14:00 IST on 2026-12-25. From 13:45 open no new work.
 Proof command: `npm test`
 
