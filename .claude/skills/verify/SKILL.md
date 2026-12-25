@@ -3,7 +3,7 @@ name: verify
 description: How to install, start, stop and check Runvia.
 ---
 - Install: `npm install`
-- Database: `npx supabase start` (Docker; API port 54421, others 5442x). Stop: `npx supabase stop` (only this project). It is shared by all worktrees; do not stop it if you did not start it.
+- Database: hosted Supabase project `runvia` (ref `upzwsfkxrqjdxtfomdkg`, Mumbai). Use the Supabase MCP. No Docker, never `supabase start`. It is the only database: do not reset it or bulk-delete data.
 - App: `npx expo start --web --port <free port>` (8081 and 8090 are used by other programs; 8190 is usually free). Stop only the process you started.
 - Helper: `npm run helper`
 - Whole check: `npm test` (lint, type check, Jest)

@@ -54,8 +54,8 @@ Later, not now: deleting an account, Google/Apple sign-in, changing email, two-s
 
 ## Status
 
-- [ ] J1: Server settings and reset email
-- [ ] J2: Account logic
+- [x] J1: Server settings and reset email
+- [x] J2: Account logic
 - [ ] J3: Screens
 
 ## Jobs
@@ -110,3 +110,18 @@ The tester writes `tests/walkthrough/` after J3. Name scripts `*.walk.ts` so Jes
 ## Needs you
 
 - After the merge, try the app on a real phone: Expo Go, same Wi-Fi, with `EXPO_PUBLIC_SUPABASE_URL` set to this Mac's Wi-Fi address for that check. Not confirmed: that Expo Go supports this Expo version.
+
+## Hosted server (2026-12-25, replaces the local Supabase steps above)
+
+- Project `runvia` (`upzwsfkxrqjdxtfomdkg`, Mumbai), approved by the user. Runvia's Docker containers, volumes and network are removed. `.env` points at the hosted project.
+- Applied and confirmed: 8-character passwords, no email confirmation, 6-digit codes.
+- Blocked: the free plan refuses the custom reset email without a custom mail service, so no code can be sent yet. The default mailer also only reaches team members.
+- User decision (2026-12-25): no email features for now. Password reset is postponed: its link and screen are hidden, the code stays. No mail service needed. Reset items in the acceptance checklist are deferred.
+- The hosted server allows one reset email per address per minute.
+- The late-reset fix may edit `src/services/auth.ts` and `src/hooks/useForgotPassword.ts` (lead approval).
+
+## Resume here (2026-12-25, before Mac restart)
+
+- J1 and J2 are on `team/01` (tip 3998a45). J3 is committed at 66eb2c3 and needs a re-review of 2c80f36..66eb2c3 before combining.
+- The user wants no Docker: remove only Runvia's containers and volumes once Docker responds, then use a hosted Supabase project through the Supabase MCP (ask before creating it).
+- After that: update `.env`, the verify skill, this plan and docs/HOW-IT-WORKS.md for the hosted server; then tester and design check.
