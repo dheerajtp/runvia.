@@ -4,6 +4,7 @@ import { Card } from '@/components/Card';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { MainButton } from '@/components/MainButton';
 import { QuestionBlock } from '@/components/QuestionBlock';
+import { useBuzz } from '@/hooks/useBuzz';
 import { useQuestion } from '@/hooks/useQuestion';
 import type { QuestionRequest } from '@/services/tasks';
 import { fonts } from '@/theme/fonts';
@@ -11,6 +12,7 @@ import { useTheme } from '@/theme/useTheme';
 
 /** What Claude is asking. `offline`: the Mac cannot collect an answer. */
 export function QuestionCard({ request, offline }: { request: QuestionRequest; offline: boolean }) {
+  useBuzz();
   const theme = useTheme();
   const { replies, pick, type, send, busy, error, sending, ready } = useQuestion(request);
   const off = busy || sending || offline;

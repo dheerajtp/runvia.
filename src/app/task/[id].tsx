@@ -38,13 +38,19 @@ export default function TaskScreen() {
         <NavLink href="/" dismissTo>
           Back to all tasks
         </NavLink>
+      }
+      pinned={
+        !!(found?.requests.length || found?.questions.length) && (
+          <>
+            {found.requests.map((request) => <PermissionCard key={request.id} request={request} offline={computer?.online === false} />)}
+            {found.questions.map((request) => <QuestionCard key={request.id} request={request} offline={computer?.online === false} />)}
+          </>
+        )
       }>
       {computer && <MacPill computer={computer} />}
       <ErrorMessage message={error} />
       {found === null && <Text style={note}>This task is no longer here.</Text>}
       {running && computer?.online === false && <Text style={note}>Your Mac is offline, so this may be out of date.</Text>}
-      {found?.requests.map((request) => <PermissionCard key={request.id} request={request} offline={computer?.online === false} />)}
-      {found?.questions.map((request) => <QuestionCard key={request.id} request={request} offline={computer?.online === false} />)}
       {found && (found.entries.length > 0 || (!found.requests.length && !found.questions.length)) && (
         <>
           <Text accessibilityRole="header" style={[styles.heading, { color: theme.textPrimary }]}>{running ? "What it's doing" : 'What it did'}</Text>

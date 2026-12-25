@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { MainButton } from '@/components/MainButton';
+import { useBuzz } from '@/hooks/useBuzz';
 import { usePermission } from '@/hooks/usePermission';
 import type { PermissionRequest } from '@/services/tasks';
 import { fonts } from '@/theme/fonts';
@@ -10,6 +11,7 @@ import { useTheme } from '@/theme/useTheme';
 
 /** Something Claude is asking to do. `offline`: the Mac cannot collect an answer. */
 export function PermissionCard({ request, offline }: { request: PermissionRequest; offline: boolean }) {
+  useBuzz();
   const theme = useTheme();
   const { busy, error, sending, approve, deny } = usePermission(request);
   const off = busy || sending || offline;
