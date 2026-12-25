@@ -1,34 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useLatest } from '@/hooks/useLatest';
+import { readComputer } from '@/services/computer';
 
-import { readComputer, type Computer } from '@/services/computer';
-
-const checkEveryMs = 3000;
+async function read() {
+  const result = await readComputer();
+  return 'message' in result ? result : { data: result.computer };
+}
 
 /** The connected Mac: undefined while unknown and null when there is none. */
 export function useComputer() {
-  const [computer, setComputer] = useState<Computer | null>();
-  const [error, setError] = useState<string | null>(null);
-
-  // Follows the server: the helper changes the Mac from outside the app, so keep asking.
-  useEffect(() => {
-    let left = false;
-    let timer: ReturnType<typeof setTimeout>;
-    async function look() {
-      const result = await readComputer();
-      if (left) return;
-      if ('message' in result) setError(result.message);
-      else {
-        setError(null);
-        setComputer(result.computer);
-      }
-      timer = setTimeout(look, checkEveryMs);
-    }
-    void look();
-    return () => {
-      left = true;
-      clearTimeout(timer);
-    };
-  }, []);
-
-  return { computer, error, loading: computer === undefined && !error };
+  const { data, error, loading } = useLatest(read);
+  return { computer: data, error, loading };
 }

@@ -20,6 +20,10 @@ The app (phone and web) and the helper program (on your Mac) talk through Supaba
 
 Sign in, then run `npm run helper` and type in the code the app shows. Keep it running: the app shows the Mac as offline 90 seconds after it stops. The helper keeps its own sign-in in `~/.runvia/session.json`; delete that file to start over.
 
+## Start a task
+
+With the helper running, type a project folder (or drag it into the window), then what Claude should do. The app lists the task as working, waiting or finished. Closing the helper stops its tasks. Your own Claude Code login and settings are used; anything that would ask permission leaves the task waiting, and Runvia cannot answer it yet.
+
 ## Server settings
 
 - Set on the hosted project: passwords of at least 8 characters, no email confirmation.

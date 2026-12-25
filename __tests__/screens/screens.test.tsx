@@ -11,6 +11,7 @@ import { useSignInForm } from '@/hooks/useSignInForm';
 jest.mock('expo-router', () => ({ Link: jest.requireActual('react-native').Text }));
 jest.mock('@/hooks/useAccount', () => ({ useAccount: jest.fn() }));
 jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: null, error: null, loading: false }) }));
+jest.mock('@/services/tasks', () => ({ readTasks: jest.fn() }));
 jest.mock('@/hooks/usePairingCode', () => ({
   usePairingCode: () => ({ code: 'K7QM4TXD', minutes: 10, expired: false, busy: false, error: null, renew: jest.fn() }),
 }));

@@ -7,6 +7,7 @@ import { MacPill } from '@/components/MacPill';
 import { MainButton } from '@/components/MainButton';
 import { PairingCodeCard } from '@/components/PairingCodeCard';
 import { ScreenFrame } from '@/components/ScreenFrame';
+import { TaskList } from '@/components/TaskList';
 import { useAccount } from '@/hooks/useAccount';
 import { useComputer } from '@/hooks/useComputer';
 import { usePairingCode } from '@/hooks/usePairingCode';
@@ -34,7 +35,12 @@ export default function Home() {
           </View>
         </>
       )}
-      {computer.computer && <MacPill computer={computer.computer} />}
+      {computer.computer && (
+        <>
+          <MacPill computer={computer.computer} />
+          <TaskList online={computer.computer.online} />
+        </>
+      )}
       {/* With a Mac connected, the account lives on "Your Mac". */}
       {!computer.computer && !computer.loading && (
         <AccountCard email={account.email} busy={account.busy} error={account.error} onSignOut={account.signOut} />
