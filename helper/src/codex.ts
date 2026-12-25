@@ -4,7 +4,7 @@ import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 
 import { answerCodex, askQuestions, type Call, type Change } from './codexAsk.ts';
-import type { Entry } from './entries.ts';
+import { visible, type Entry } from './entries.ts';
 import type { Host, Turn } from './runTask.ts';
 
 /** One `codex app-server` process: JSON messages in, one per line out. */
@@ -30,13 +30,14 @@ type Item = {
   type: string;
   text?: string;
   status?: string;
+  command?: string;
   commandActions?: { type: string; name?: string }[];
   changes?: Change[];
   id?: string;
   questions?: { title: string; options: string[] | null }[] | null;
 };
 
-/** What the owner reads about one finished item. Never includes commands, output or full paths. */
+/** What the owner reads about one finished item. Commands are written out; output and file paths never are. */
 export function codexEntries(item: Item): Entry[] {
   const failed = item.status && item.status !== 'completed' ? ' (did not work)' : '';
   const did = (line: string): Entry => ({ kind: 'did', body: `${line.replaceAll('\0', '')}${failed}` });
@@ -48,7 +49,7 @@ export function codexEntries(item: Item): Entry[] {
     const actions = item.commandActions ?? [];
     if (actions.length && actions.every((a) => a.type === 'read')) return actions.map((a) => did(`Read ${basename(a.name ?? 'a file')}`));
     const looked = actions.length && actions.every((a) => a.type === 'search' || a.type === 'listFiles');
-    return [did(looked ? 'Searched the project' : 'Ran a command')];
+    return [did(looked ? 'Searched the project' : item.command ? `Ran: ${visible(item.command)}` : 'Ran a command')];
   }
   if (item.type === 'fileChange') {
     const words: Record<string, string> = { add: 'Wrote', delete: 'Deleted', update: 'Edited' };

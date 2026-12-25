@@ -241,7 +241,7 @@ it('marks a task stopped when the turn fails', async () => {
 });
 
 it('lists actions without commands or full paths', () => {
-  expect(codexEntries({ type: 'commandExecution', status: 'failed', commandActions: [{ type: 'unknown' }] })).toEqual([{ kind: 'did', body: 'Ran a command (did not work)' }]);
+  expect(codexEntries({ type: 'commandExecution', status: 'failed', command: 'npm test', commandActions: [{ type: 'unknown' }] })).toEqual([{ kind: 'did', body: 'Ran: npm test (did not work)' }]);
   expect(codexEntries({ type: 'commandExecution', status: 'completed', commandActions: [{ type: 'read', name: 'a.ts' }] })).toEqual([{ kind: 'did', body: 'Read a.ts' }]);
   expect(codexEntries({ type: 'fileChange', status: 'completed', changes: [{ path: '/secret/b.ts', kind: { type: 'update' } }] })).toEqual([{ kind: 'did', body: 'Edited b.ts' }]);
   expect(codexEntries({ type: 'reasoning' })).toEqual([]);

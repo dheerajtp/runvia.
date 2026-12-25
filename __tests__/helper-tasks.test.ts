@@ -199,7 +199,7 @@ it('loads a folder\'s own settings only when it is trusted', async () => {
 
 const says = (type: string, content: unknown[], parent: string | null = null) => ({ type, parent_tool_use_id: parent, message: { content } }) as never;
 
-it('sends messages and finished actions, never commands, output or subagent chatter', async () => {
+it('sends messages and finished actions, commands written out, never output or subagent chatter', async () => {
   const read = entryReader();
   const messages = [
     says('assistant', [{ type: 'thinking', thinking: 'hmm' }, { type: 'text', text: 'On it.' }]),
@@ -212,7 +212,7 @@ it('sends messages and finished actions, never commands, output or subagent chat
   expect(messages.flatMap(read)).toEqual([
     { kind: 'said', body: 'On it.' },
     { kind: 'did', body: 'Edited totals.ts' },
-    { kind: 'did', body: 'Ran a command (did not work)' },
+    { kind: 'did', body: 'Ran: cat .env (did not work)' },
   ]);
   const denied = [
     says('assistant', [{ type: 'tool_use', id: '3', name: 'Bash', input: { command: 'rm x' } }]),

@@ -5,13 +5,13 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 
 export type Entry = { kind: 'said' | 'did'; body: string };
 
-/** A short line for one tool call. Never includes commands, file contents or full paths. */
+/** A short line for one tool call. Commands are written out; file contents and full paths never are. */
 function action(tool: string, input: Record<string, unknown>) {
   const file = basename(String(input.file_path ?? input.notebook_path ?? 'a file'));
   if (tool === 'Edit' || tool === 'NotebookEdit') return `Edited ${file}`;
   if (tool === 'Write') return `Wrote ${file}`;
   if (tool === 'Read') return `Read ${file}`;
-  if (tool === 'Bash') return String(input.description || 'Ran a command');
+  if (tool === 'Bash') return input.command ? `Ran: ${visible(String(input.command))}` : 'Ran a command';
   if (tool === 'Grep' || tool === 'Glob') return 'Searched the project';
   if (tool === 'WebSearch' || tool === 'WebFetch') return 'Looked something up online';
   if (tool === 'AskUserQuestion') return 'Asked a question';
