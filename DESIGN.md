@@ -42,7 +42,9 @@ Contrast rules:
 Each has `-desktop.jpg` and `-phone.jpg`.
 
 - `01-home`: tasks, waiting ones first. The Mac status pill opens 05.
-- `02-sign-in`: sign in and create account.
+- `02-sign-in`: sign in and create account. "Forgot password?" opens 02b.
+- `02b-forgot-password`: enter email, send a code.
+- `02c-reset-password`: enter the emailed code and a new password, or resend the code.
 - `03-connect-mac`: pairing code.
 - `04-task` (and `04-task-stop`): activity, permission, question, follow-up, stop with confirm.
 - `05-mac` (and `05-mac-disconnect`): online state, disconnect with confirm, sign out.

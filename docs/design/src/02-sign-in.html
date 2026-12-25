@@ -128,12 +128,14 @@ header a{color:inherit;text-decoration:none;min-height:44px;display:flex;align-i
 <article><form onsubmit="return false">
 <label for="e">Email</label><input id="e" type="email" autocomplete="email" placeholder="you@example.com">
 <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" placeholder="Your password">
+<p id="f" style="text-align:right;margin:-12px 0 8px"><a class="back" href="02b-forgot-password.html">Forgot password?</a></p>
 <button class="wide go">Sign in</button></form></article>
 </main></div>
 <script>
 function mode(m){var up=m==='up',t=up?'Create account':'Sign in';
 document.querySelector('.title').textContent=document.querySelector('.wide').textContent=t;
 document.querySelectorAll('[data-m]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.m===m)});
+document.getElementById('f').hidden=up;
 var p=document.getElementById('p');p.autocomplete=up?'new-password':'current-password';p.placeholder=up?'At least 8 characters':'Your password'}
 document.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){mode(b.dataset.m)}});
 if(q.get('mode')==='create')mode('up')
