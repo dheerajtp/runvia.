@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Runvia",
+    "slug": "runvia",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "runvia",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router", "expo-status-bar"]
+  }
+}

@@ -1,0 +1,48 @@
+# Runvia design (look A, cards)
+
+Reference pictures are in `docs/design/`; reuse the styles in `docs/design/src/`.
+
+## Colours (dark is default)
+
+| Name | Dark | Light |
+|---|---|---|
+| background | #0D111B | #F6F7FB |
+| surface | #171E2D | #FFFFFF |
+| surfaceElevated | #20293B | #EBEFF8 |
+| primary | #829DFF | #4D63D8 |
+| primaryHover | #A1B5FF | #3D51C4 |
+| primarySubtle | #222D4D | #E5EAFF |
+| textPrimary | #F0F3FF | #141B2D |
+| textSecondary | #8994AC | #58647D |
+| textMuted | #65718A | #68748A |
+| border | #2B354B | #DDE3EF |
+| success | #34D399 | #15803D |
+| warning | #FBBF24 | #B45309 |
+| error | #FB7185 | #BE123C |
+| info | #38BDF8 | #0369A1 |
+
+Contrast rules:
+- Do not use textMuted for text.
+- Buttons filled with dark-theme primary use dark text.
+- Light theme: keep small success, warning and primary text on background or surface only.
+
+## Type
+
+- Headings and brand: Bricolage Grotesque 600/700.
+- Everything else: Figtree 400/500/600. Commands and pairing code: system monospace.
+- Sizes: page title 28, headings 24/22/20/18, body 16/15/14, pairing code 36.
+
+## Shape and spacing
+
+- Spacing: 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 32, 48.
+- Corners: inputs and command box 12, buttons 14, cards and dialogs 20, status pill 99.
+
+## Screens
+
+Each has `-desktop.jpg` and `-phone.jpg`.
+
+- `01-home`: tasks, waiting ones first. The Mac status pill opens 05.
+- `02-sign-in`: sign in and create account.
+- `03-connect-mac`: pairing code.
+- `04-task` (and `04-task-stop`): activity, permission, question, follow-up, stop with confirm.
+- `05-mac` (and `05-mac-disconnect`): online state, disconnect with confirm, sign out.
