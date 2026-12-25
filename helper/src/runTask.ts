@@ -48,13 +48,23 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
   const canUseTool: CanUseTool = async (tool, input, { signal, toolUseID }) => {
     const over = () => signal.aborted || ended;
     const denied = (message: string) => ({ behavior: 'deny' as const, message });
-    open++;
     if (tool === 'AskUserQuestion') {
+      open++;
       waiting();
       return new Promise((resolve) => signal.addEventListener('abort', () => resolve(denied('The task ended.'))));
     }
+    const look = () => {
+      try {
+        return question(tool, input, folder);
+      } catch {
+        return null; // a path that cannot be followed is never approved
+      }
+    };
+    const shown = look();
+    if (!shown) return denied('That path could not be checked.');
+    open++;
     const request = randomUUID();
-    const asked = { request, task: started.data, ...question(tool, input, folder) };
+    const asked = { request, task: started.data, ...shown };
     while (!over() && (await client.rpc('ask_permission', asked)).error) await wait(retrySeconds);
     if (!over()) waiting();
     let answer: unknown;
@@ -69,9 +79,14 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
     })();
     if (--open === 0 && !stopped) void report('working');
     if (stopped) return denied('The task ended.');
-    if (answer === 'allow') return { behavior: 'allow' };
-    refused.add(toolUseID);
-    return denied('The user denied this in Runvia.');
+    if (answer !== 'allow') {
+      refused.add(toolUseID);
+      return denied('The user denied this in Runvia.');
+    }
+    // A link can be changed while the card waits.
+    const now = look();
+    if (now?.title !== shown.title || now.detail !== shown.detail) return denied('This changed while waiting for approval. Ask again.');
+    return { behavior: 'allow' };
   };
 
   say(`"${title}" ${words.working}.`);

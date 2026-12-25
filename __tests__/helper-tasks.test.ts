@@ -1,5 +1,5 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { askTasks } from '../helper/src/askTasks';
@@ -83,6 +83,34 @@ it('shows the whole request, and the full path only outside the project', () => 
   expect(question('Bash', { command: 'echo \u202Ehi\r' }, '/p').detail).toBe('echo \\u{202e}hi\\u{d}');
 });
 
+it('writes out blank characters and imitations of the written form', () => {
+  const detail = question('Bash', { command: 'a\u3164b\uFE0F\u{E0100}\u00A0 \\u{41}' }, '/p').detail;
+  expect(detail).toBe('a\\u{3164}b\\u{fe0f}\\u{e0100}\\u{a0} \\u{5c}u{41}');
+});
+
+it('refuses an approval when what was shown has changed since', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'runvia-'));
+  symlinkSync(join(root, 'a'), join(root, 'link'));
+  const client = {
+    rpc: async (name: string) => {
+      if (name !== 'take_permission_answer') return { data: 'id', error: null };
+      rmSync(join(root, 'link'));
+      symlinkSync(join(root, 'b'), join(root, 'link'));
+      return { data: 'allow', error: null };
+    },
+  } as never;
+  const answered = jest.fn();
+  const claude: Claude = async function* ({ options }) {
+    answered((await options.canUseTool!('Write', { file_path: 'link' }, { signal: new AbortController().signal } as never))!.behavior);
+    yield result('success');
+  };
+
+  await runTask(client, { prompt: 'Fix it', folder: root, folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick });
+
+  expect(answered).toHaveBeenCalledWith('deny');
+  rmSync(root, { recursive: true });
+});
+
 it('shows where a link really leads', () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'runvia-')));
   const project = join(root, 'project');
@@ -91,6 +119,14 @@ it('shows where a link really leads', () => {
   symlinkSync(join(root, 'not-yet'), join(project, 'dangling'));
   expect(question('Write', { file_path: join(project, 'out', 'a') }, project).detail).toBe(join(root, 'a'));
   expect(question('Write', { file_path: join(project, 'dangling') }, project).detail).toBe(join(root, 'not-yet'));
+  // A relative link to nothing, reached through a linked folder, counts from where that folder really is.
+  mkdirSync(join(root, 'other', 'deep'), { recursive: true });
+  symlinkSync(join(root, 'other', 'deep'), join(project, 'dirlink'));
+  symlinkSync('../x', join(root, 'other', 'deep', 'd'));
+  expect(question('Write', { file_path: 'dirlink/d' }, project).detail).toBe(join(root, 'other', 'x'));
+  symlinkSync('loop', join(project, 'loop'));
+  expect(() => question('Write', { file_path: 'loop' }, project)).toThrow();
+  expect(question('Write', { file_path: '~/../x' }, project).detail).toBe(join(homedir(), '..', 'x'));
   rmSync(root, { recursive: true });
 });
 

@@ -1,6 +1,7 @@
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
-import { readlinkSync, realpathSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { readlinkSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 export type Entry = { kind: 'said' | 'did'; body: string };
 
@@ -16,29 +17,44 @@ function action(tool: string, input: Record<string, unknown>) {
   return 'Used another tool';
 }
 
-/** Where a path really leads, following links, also for a file that does not exist yet. */
-function real(path: string, links = 0): string {
-  try {
-    return realpathSync(path);
-  } catch {
-    try {
-      if (links < 40) return real(resolve(dirname(path), readlinkSync(path)), links + 1); // a link to nothing yet
-    } catch {
-      // not a link
+/** Where a path really leads: every link followed in turn, as the system does it, also for a file not there yet. */
+function real(path: string) {
+  const parts = path.split(sep);
+  let at: string = sep;
+  let links = 0;
+  while (parts.length) {
+    const part = parts.shift()!;
+    if (!part || part === '.') continue;
+    if (part === '..') {
+      at = dirname(at);
+      continue;
     }
-    const up = dirname(path);
-    return up === path ? path : join(real(up, links), basename(path));
+    const next = join(at, part);
+    let to: string;
+    try {
+      to = readlinkSync(next);
+    } catch (error) {
+      const { code } = error as NodeJS.ErrnoException;
+      if (code !== 'EINVAL' && code !== 'ENOENT') throw error; // EINVAL: not a link. ENOENT: not there yet.
+      at = next;
+      continue;
+    }
+    if (++links > 40) throw new Error('Too many links');
+    if (isAbsolute(to)) at = sep;
+    parts.unshift(...to.split(sep));
   }
+  return at;
 }
 
-/** Hidden and direction-changing characters are written out, so the text reads as it will run. */
-const visible = (text: string) =>
-  text.replace(/(?![\n\t])[\p{Cc}\p{Cf}\u2028\u2029]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
+/** Hidden, blank and direction-changing characters are written out, and so is a backslash that would imitate that. */
+const hidden = /(?![\n\t ])[\p{Cc}\p{Cf}\p{Cn}\p{Co}\p{Cs}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}\p{Zs}\u2800]|\\(?=u\{)/gu;
+const visible = (text: string) => text.replace(hidden, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
 
 /** What the owner must read to approve one tool call. Nothing is left out; the server marks what is too long. */
 export function question(tool: string, input: Record<string, unknown>, folder: string) {
   const path = String(input.file_path ?? input.notebook_path ?? '');
-  const target = path && real(resolve(folder, path));
+  // Claude's tools trim a path and read a leading ~ as the home folder, so the card does too.
+  const target = path && real(resolve(folder, path.trim().replace(/^~(?=$|\/)/, homedir())));
   const inside = path && relative(real(folder), target);
   // Outside the project the full path shows, so it cannot pass for a project file.
   const file = inside && !inside.startsWith('..') && !isAbsolute(inside) ? inside : target;
