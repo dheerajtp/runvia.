@@ -3,7 +3,7 @@ import { realpathSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 
-import { answerCodex, askQuestions, type Change } from './codexAsk.ts';
+import { answerCodex, askQuestions, type Call, type Change } from './codexAsk.ts';
 import type { Entry } from './entries.ts';
 import type { Host, Turn } from './runTask.ts';
 
@@ -97,6 +97,7 @@ export function codexTurns({ folder, trusted }: { folder: string; trusted: boole
     const over = new AbortController(); // closes every card when this run ends
     const cards = new Map<number | string, AbortController>();
     const changes = new Map<string, Change[]>(); // a file approval names only its item
+    const calls = new Map<string, Call>(); // MCP tool calls not yet asked about
 
     const input = (body: string) => [{ type: 'text', text: body, text_elements: [] }];
     const begin = (body: string) => {
@@ -123,11 +124,15 @@ export function codexTurns({ folder, trusted }: { folder: string; trusted: boole
       for await (const line of server.lines) {
         const { id, method, params, result, error } = JSON.parse(line);
         if (params?.item?.type === 'fileChange') changes.set(params.item.id, params.item.changes ?? []); // subagents ask too
+        if (params?.item?.type === 'mcpToolCall') {
+          if (method === 'item/started') calls.set(params.item.id, params.item);
+          else calls.delete(params.item.id);
+        }
         if (method && id !== undefined) {
           const card = new AbortController();
           cards.set(id, card);
           // Not awaited: stopping and other requests must not queue behind this card.
-          void answerCodex({ folder, host, signal: AbortSignal.any([card.signal, over.signal]) }, method, params, changes.get(params.itemId))
+          void answerCodex({ folder, host, signal: AbortSignal.any([card.signal, over.signal]) }, method, params, changes.get(params.itemId), calls)
             .then((reply) => void (!card.signal.aborted && !over.signal.aborted && server.send({ id, ...reply })))
             .catch((why) => host.say((why as Error).message));
         } else if (method === 'serverRequest/resolved') cards.get(params.requestId)?.abort(); // Codex no longer wants it

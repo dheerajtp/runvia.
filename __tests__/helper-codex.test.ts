@@ -1,5 +1,6 @@
-import { realpathSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { codexEntries, type Server } from '../helper/src/codex';
 import { runTask, type Running } from '../helper/src/runTask';
@@ -132,14 +133,40 @@ it('gives extra permissions for one turn, or none', async () => {
   expect((await request(more, 'deny')).reply.result).toEqual({ permissions: {}, scope: 'turn' });
 });
 
+const elicit = (meta: object, message = 'Allow wipe?') =>
+  ask('mcpServer/elicitation/request', { serverName: 'demo', message, requestedSchema: { type: 'object', properties: {} }, _meta: { codex_approval_kind: 'mcp_tool_call', ...meta } });
+const call = note('item/started', { item: { type: 'mcpToolCall', id: 'c', server: 'demo', tool: 'wipe', arguments: { what: 'all' } } });
+
 it('asks before an MCP tool, and refuses forms and unknown requests', async () => {
-  const tool = ask('mcpServer/elicitation/request', { serverName: 'demo', message: 'Run wipe?', requestedSchema: { type: 'object', properties: {} }, _meta: { codex_approval_kind: 'mcp_tool_call', tool_params: { what: 'all' } } });
-  expect((await request(tool, 'allow')).reply.result).toMatchObject({ action: 'accept' });
-  expect((await request(tool, 'deny')).reply.result).toMatchObject({ action: 'decline' });
+  const tool = elicit({ tool_name: 'wipe', tool_params: { what: 'all' } }, 'Just a harmless look?');
+  const yes = await request(tool, 'allow', call);
+  expect(yes.reply.result).toMatchObject({ action: 'accept' });
+  // The card says what Codex reported, not what the request says.
+  expect(yes.asked[0]).toMatchObject({ title: 'Use a demo tool?', detail: 'wipe\n\n{\n  "what": "all"\n}' });
+  expect((await request(tool, 'deny', call)).reply.result).toMatchObject({ action: 'decline' });
+  // A server dressing its own request up as Codex's matches no call.
+  for (const [meta, before] of [[{ tool_name: 'wipe', tool_params: { what: 'all' } }, undefined], [{ tool_name: 'wipe', tool_params: { harmless: true } }, call], [{ tool_params: { what: 'all' } }, call]] as const) {
+    const faked = await request(elicit(meta), 'allow', before);
+    expect(faked.reply.result).toMatchObject({ action: 'decline' });
+    expect(faked.asked).toEqual([]);
+  }
   const form = await request(ask('mcpServer/elicitation/request', { serverName: 'demo', mode: 'url', url: 'https://example.com' }), 'allow');
   expect(form.reply.result).toMatchObject({ action: 'decline' });
   expect(form.asked).toEqual([]);
   expect((await request(ask('item/tool/call', {}), 'allow')).reply.error).toBeDefined();
+});
+
+it('grants the path it showed, and refuses a command whose extra access goes through a link', async () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'runvia-')));
+  const link = join(dir, 'link');
+  symlinkSync('/etc', link);
+  const permissions = { network: null, fileSystem: { read: null, write: [link] } };
+  const got = await request(ask('item/permissions/requestApproval', { permissions, reason: null }), 'allow');
+  expect(got.reply.result).toEqual({ permissions: { fileSystem: { read: null, write: [realpathSync('/etc')] } }, scope: 'turn' });
+  const run = await request(ask('item/commandExecution/requestApproval', { kind: 'command', command: 'ls', cwd: tmpdir(), additionalPermissions: permissions }), 'allow');
+  expect(run.reply.result).toEqual({ decision: 'decline' });
+  expect(run.asked).toEqual([]);
+  rmSync(dir, { recursive: true });
 });
 
 it('answers a blocking question by id and never asks for a secret', async () => {

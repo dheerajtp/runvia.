@@ -1,11 +1,14 @@
 import { realpathSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
 import { answers, choices, real, shownPath, visible } from './entries.ts';
 import type { Host } from './runTask.ts';
 
 export type Change = { path: string; kind: { type: string; move_path?: string | null } };
 type Context = { folder: string; host: Host; signal: AbortSignal };
+/** An MCP tool call Codex reported as under way. */
+export type Call = { server: string; tool: string; arguments: unknown };
 /** What Codex is told: a result, or a refusal of a request Runvia cannot show. */
 export type Reply = { result: unknown } | { error: { code: number; message: string } };
 
@@ -55,13 +58,14 @@ export async function askQuestions({ host, signal }: Context, asked: Asked[]): P
 type Question = { id: string; question: string; isSecret: boolean; options: Asked['options'] | null };
 
 /** Answers one request from Codex. Approves only what the owner approved, only this once. */
-export async function answerCodex(context: Context, method: string, params: any, changes: Change[] | undefined): Promise<Reply> {
+export async function answerCodex(context: Context, method: string, params: any, changes: Change[] | undefined, calls: Map<string, Call>): Promise<Reply> {
   const { folder, host } = context;
   const decided = async (look: () => { title: string; detail: string }) => ({ result: { decision: (await approved(context, look)) ? 'accept' : 'decline' } });
 
   if (method === 'item/commandExecution/requestApproval') {
     const { kind, command, cwd, reason, networkApprovalContext: network, additionalPermissions: more } = params;
-    if (!command && !network) return { result: { decision: 'decline' } };
+    // Codex gets the paths as it sent them, so a link among them could be repointed after the owner looked.
+    if ((!command && !network) || (more && resolved(more) !== JSON.stringify(more, null, 2))) return { result: { decision: 'decline' } };
     return decided(() => ({
       title: network ? 'Allow network access?' : kind === 'writeStdin' ? 'Type this into a running command?' : "Run this command outside Codex's limits?",
       detail: [
@@ -87,16 +91,25 @@ export async function answerCodex(context: Context, method: string, params: any,
   }
   if (method === 'item/permissions/requestApproval') {
     const { permissions, reason } = params;
-    const allowed = await approved(context, () => ({ title: 'Give Codex more access for this turn?', detail: `${resolved(permissions)}${reason ? `\n\nCodex says: ${reason}` : ''}` }));
-    const granted = Object.fromEntries(Object.entries(permissions).filter(([, value]) => value));
+    let shown: object = {}; // what is granted: the paths as the card shows them, not as Codex sent them
+    const allowed = await approved(context, () => {
+      shown = JSON.parse(resolved(permissions));
+      return { title: 'Give Codex more access for this turn?', detail: `${JSON.stringify(shown, null, 2)}${reason ? `\n\nCodex says: ${reason}` : ''}` };
+    });
+    const granted = Object.fromEntries(Object.entries(shown).filter(([, value]) => value));
     return { result: { permissions: allowed ? granted : {}, scope: 'turn' } };
   }
   if (method === 'mcpServer/elicitation/request') {
     const meta = params._meta ?? {};
-    // Codex asks this way before an MCP tool runs. Forms and links from the server itself are refused.
-    const allowed = meta.codex_approval_kind === 'mcp_tool_call' && !Object.keys(params.requestedSchema?.properties ?? {}).length
-      && (await approved(context, () => ({ title: `Use a ${params.serverName} tool?`, detail: `${params.message}\n\n${JSON.stringify(meta.tool_params ?? {}, null, 2)}` })));
-    if (meta.codex_approval_kind !== 'mcp_tool_call') log(host, 'Refused a form Runvia cannot show');
+    // Codex asks this way before an MCP tool runs, but a server can send the same. So it must match a call Codex reported, once.
+    const [id, call] = (meta.codex_approval_kind === 'mcp_tool_call' && !Object.keys(params.requestedSchema?.properties ?? {}).length
+      && [...calls].find(([, c]) => c.server === params.serverName && c.tool === meta.tool_name && isDeepStrictEqual(c.arguments ?? {}, meta.tool_params ?? {}))) || [];
+    if (!call) {
+      log(host, 'Refused a form Runvia cannot show');
+      return { result: { action: 'decline', content: null, _meta: null } };
+    }
+    calls.delete(id!);
+    const allowed = await approved(context, () => ({ title: `Use a ${call.server} tool?`, detail: `${call.tool}\n\n${JSON.stringify(call.arguments ?? {}, null, 2)}` }));
     return { result: { action: allowed ? 'accept' : 'decline', content: allowed ? {} : null, _meta: null } };
   }
   if (method === 'item/tool/requestUserInput') {
