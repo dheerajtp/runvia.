@@ -17,6 +17,10 @@ The app (phone and web) and the helper program (on your Mac) talk through Supaba
 5. `npm start`, then press `w` for the web app.
 6. `npm run helper` for the helper program.
 
+## Email and database settings
+- Emails sent by the local database (such as the password reset code) appear at http://127.0.0.1:54424.
+- After changing `supabase/config.jsonc`, run `npx supabase stop` then `npx supabase start`.
+
 ## When something breaks
 - "Missing setting": a line is missing from `.env`.
 - Database will not start: is Docker open? Is another program using ports 54420-54429?
