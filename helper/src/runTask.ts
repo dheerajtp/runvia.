@@ -32,6 +32,7 @@ type Tools = {
   say: (line: string) => void;
   wait: (seconds: number) => Promise<unknown>;
   running: Map<string, Running>;
+  hold: () => () => void; // keeps the Mac awake until the returned function is called
 };
 
 const retrySeconds = 5;
@@ -39,7 +40,7 @@ const answerCheckSeconds = 2;
 const words = { working: 'is working', waiting: 'is waiting for an answer', finished: 'finished', stopped: 'stopped' };
 
 /** Runs one task and keeps its status on the server. Approves and answers only what the owner did in the app. */
-export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted, tool = 'claude' }: Task, { claude, codex, env, say, wait, running }: Tools) {
+export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted, tool = 'claude' }: Task, { claude, codex, env, say, wait, running, hold }: Tools) {
   const title = prompt.slice(0, 100);
   const started = await client.rpc('start_task', { title, folder: folderName, tool });
   if (started.error || !started.data) return say('Could not start the task. Check your connection, then type it again.');
@@ -103,12 +104,14 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
   const turn = async (text: string) => {
     let finished = false;
     ended = false;
+    const release = hold();
     try {
       finished = await run(text, stopper);
     } catch (error) {
       if (!stopper.signal.aborted) say((error as Error).message);
     }
     ended = true;
+    release(); // before reporting, which waits while offline
     finished &&= !stopper.signal.aborted;
     if (!finished) running.delete(started.data); // a stopped task takes no more messages
     await sent; // so a finished task already shows everything it said

@@ -7,6 +7,8 @@ import { answers, choices, entryReader, question } from '../helper/src/entries';
 import { followUps } from '../helper/src/followUps';
 import { runTask, type Claude, type Running } from '../helper/src/runTask';
 
+const hold = () => () => {};
+
 function run(claude: Claude, trusted = false) {
   const statuses: string[] = [];
   const client = {
@@ -15,7 +17,7 @@ function run(claude: Claude, trusted = false) {
       return { data: 'id', error: null };
     },
   } as never;
-  const done = runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted }, { claude, env: {}, say: () => {}, wait: async () => {}, running: new Map() });
+  const done = runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted }, { claude, env: {}, say: () => {}, wait: async () => {}, running: new Map(), hold });
   return { statuses, done };
 }
 
@@ -55,7 +57,7 @@ it('waits for the owner, then does exactly what the answer says', async () => {
       yield result('success');
     };
 
-    await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick, running: new Map() });
+    await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick, running: new Map(), hold });
 
     expect(answered).toHaveBeenCalledWith(behavior);
     expect(calls.filter((call) => call !== 'take_permission_answer')).toEqual(['start_task', 'npm test', 'waiting', 'close_permission_request', 'working', 'finished']);
@@ -84,7 +86,7 @@ it('asks the owner, then answers Claude in its own wording', async () => {
     yield result('success');
   };
 
-  await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick, running: new Map() });
+  await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick, running: new Map(), hold });
 
   expect(sent.mock.calls[0][0][0]).toMatchObject({ question: 'Which way?\\u{202e}', multi: false });
   expect(answered).toHaveBeenCalledWith({
@@ -108,7 +110,7 @@ it('leaves a question waiting while there is no answer, and gives up when the ta
   const claude: Claude = async function* ({ options }) {
     answered((await options.canUseTool!('AskUserQuestion', asked, { signal: stop.signal } as never))!.behavior);
   };
-  const done = runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick, running: new Map() });
+  const done = runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick, running: new Map(), hold });
   await tick();
   await tick();
   expect(answered).not.toHaveBeenCalled();
@@ -147,7 +149,7 @@ it('refuses an approval when what was shown has changed since', async () => {
     yield result('success');
   };
 
-  await runTask(client, { prompt: 'Fix it', folder: root, folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick, running: new Map() });
+  await runTask(client, { prompt: 'Fix it', folder: root, folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick, running: new Map(), hold });
 
   expect(answered).toHaveBeenCalledWith('deny');
   rmSync(root, { recursive: true });
@@ -234,7 +236,7 @@ it('retries an entry under the same id, in order, before the task is finished', 
     yield result('success');
   };
 
-  await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: async () => {}, running: new Map() });
+  await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: async () => {}, running: new Map(), hold });
 
   expect(calls).toEqual([calls[0], calls[0], expect.stringMatching(/^two /), 'finished']);
   expect(calls[0]).toMatch(/^one /);
@@ -257,13 +259,19 @@ it('continues the same conversation for a follow-up, and a stop ends it for good
     yield result('success');
   };
   const say = jest.fn();
-  await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say, wait: tick, running });
+  let held = 0;
+  let holds = 0;
+  const counted = () => (held++, holds++, () => void held--);
+  await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say, wait: tick, running, hold: counted });
+  expect(held).toBe(0); // finished, though it still takes messages
 
   const second = running.get('t')!.send('m1', 'Wait');
   await tick();
   await running.get('t')!.send('m2', 'Ignored while busy');
+  expect(held).toBe(1);
   running.get('t')!.stop();
   await second;
+  expect([held, holds]).toEqual([0, 2]);
 
   expect(turns).toEqual([['Fix it', undefined], ['Wait', 's1']]);
   expect(statuses).toEqual(['finished', 'working', 'stopped']);

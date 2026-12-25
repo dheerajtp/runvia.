@@ -12,6 +12,7 @@ import { startCodex } from './codex.ts';
 import { readConfig } from './config.ts';
 import { connect } from './connect.ts';
 import { followUps } from './followUps.ts';
+import { keepAwake } from './keepAwake.ts';
 import { runTask, type Running } from './runTask.ts';
 import { sessionFile } from './sessionFile.ts';
 import { stayOnline } from './stayOnline.ts';
@@ -31,6 +32,7 @@ try {
   });
   console.log('Runvia helper is ready.');
   const ask = (question: string, signal?: AbortSignal) => terminal.question(question, { signal });
+  const hold = keepAwake(say);
   for (let first = true; ; first = false) {
     await connect(client, hostname().replace(/\.local$/, ''), { ask, say });
     if (first) {
@@ -43,7 +45,7 @@ try {
     const listening = followUps(client, running, wait, gone.signal);
     const asking = askTasks({ ask: (question) => ask(question, gone.signal), say }, (task) => {
       const announce = (line: string) => say(`\n${line}`); // off the line where a question is waiting
-      void runTask(client, task, { claude: query, codex: () => startCodex(process.env), env: process.env, say: announce, wait, running });
+      void runTask(client, task, { claude: query, codex: () => startCodex(process.env), env: process.env, say: announce, wait, running, hold });
     });
     await stayOnline(client, say, wait);
     gone.abort();

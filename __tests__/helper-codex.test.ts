@@ -65,7 +65,7 @@ async function run(codex: () => Server, trusted = false, answer?: unknown) {
   } as never;
   const claude = jest.fn();
   const task = { prompt: 'Fix it', folder: tmpdir(), folderName: 'x', trusted, tool: 'codex' as const };
-  const ran = runTask(client, task, { claude, codex, env: {}, say: () => {}, wait: tick, running });
+  const ran = runTask(client, task, { claude, codex, env: {}, say: () => {}, wait: tick, running, hold: () => () => {} });
   return { statuses, entries, asked, running, ran };
 }
 
