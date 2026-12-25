@@ -2,7 +2,7 @@ import type { CanUseTool, Options, SDKMessage } from '@anthropic-ai/claude-agent
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
-import { entryReader, question, type Entry } from './entries.ts';
+import { answers, choices, entryReader, question, type Entry } from './entries.ts';
 
 export type Claude = (input: { prompt: string; options: Options }) => AsyncIterable<SDKMessage>;
 
@@ -13,7 +13,7 @@ const retrySeconds = 5;
 const answerCheckSeconds = 2;
 const words = { working: 'is working', waiting: 'is waiting for an answer', finished: 'finished', stopped: 'stopped' };
 
-/** Runs one Claude Code task and keeps its status on the server. Approves only what the owner approved in the app. */
+/** Runs one Claude Code task and keeps its status on the server. Approves and answers only what the owner did in the app. */
 export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted }: Task, { claude, env, say, wait }: Tools) {
   const title = prompt.slice(0, 100);
   const started = await client.rpc('start_task', { title, folder: folderName });
@@ -38,20 +38,56 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
     });
   };
   const refused = new Set<string>(); // tool calls the owner denied
-  const read = entryReader(refused);
+  const replied = new Set<string>(); // questions the owner answered
+  const read = entryReader(refused, replied);
 
   let open = 0; // requests and questions Claude is waiting on
   let ended = false;
   const waiting = () => void (latest !== 'waiting' && report('waiting'));
 
-  // Permission requests and questions both land here. Questions stay unanswered until the app can answer them.
-  const canUseTool: CanUseTool = async (tool, input, { signal, toolUseID }) => {
+  /** Puts one request on the server and waits for the owner. Never answers for them: offline, it keeps waiting. */
+  const askOwner = async (
+    [ask, take]: ['ask_permission', 'take_permission_answer'] | ['ask_question', 'take_question_answer'],
+    content: object,
+    signal: AbortSignal,
+  ) => {
     const over = () => signal.aborted || ended;
+    open++;
+    const request = randomUUID();
+    let tooLong = false;
+    while (!over()) {
+      const { data, error } = await client.rpc(ask, { request, task: started.data, ...content });
+      tooLong = data === false;
+      if (!error) break;
+      await wait(retrySeconds);
+    }
+    if (!over() && !tooLong) waiting();
+    let answer: unknown;
+    while (!over() && !tooLong && !answer) {
+      await wait(answerCheckSeconds);
+      answer = (await client.rpc(take, { request })).data; // nothing while offline
+    }
+    const stopped = over();
+    // Not awaited: an approved tool need not wait for the card to be cleared.
+    void (async () => {
+      while ((await client.rpc('close_permission_request', { request })).error && !ended) await wait(retrySeconds);
+    })();
+    if (--open === 0 && !stopped) void report('working');
+    return { answer, stopped, tooLong };
+  };
+
+  const canUseTool: CanUseTool = async (tool, input, { signal, toolUseID }) => {
     const denied = (message: string) => ({ behavior: 'deny' as const, message });
     if (tool === 'AskUserQuestion') {
-      open++;
-      waiting();
-      return new Promise((resolve) => signal.addEventListener('abort', () => resolve(denied('The task ended.'))));
+      const questions = choices(input);
+      if (!questions) return denied('That question could not be read. Ask it again.');
+      const { answer, stopped, tooLong } = await askOwner(['ask_question', 'take_question_answer'], { questions }, signal);
+      if (stopped) return denied('The task ended.');
+      if (tooLong) return denied('The question was too long to show in Runvia. Ask it again, shorter.');
+      const given = answers(input, answer);
+      if (!given) return denied('The answer could not be read. Ask again.');
+      replied.add(toolUseID);
+      return { behavior: 'allow', updatedInput: { ...input, answers: given } };
     }
     const look = () => {
       try {
@@ -62,22 +98,7 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
     };
     const shown = look();
     if (!shown) return denied('That path could not be checked.');
-    open++;
-    const request = randomUUID();
-    const asked = { request, task: started.data, ...shown };
-    while (!over() && (await client.rpc('ask_permission', asked)).error) await wait(retrySeconds);
-    if (!over()) waiting();
-    let answer: unknown;
-    while (!over() && !answer) {
-      await wait(answerCheckSeconds);
-      answer = (await client.rpc('take_permission_answer', { request })).data; // nothing while offline
-    }
-    const stopped = over();
-    // Not awaited: an approved tool need not wait for the card to be cleared.
-    void (async () => {
-      while ((await client.rpc('close_permission_request', { request })).error && !ended) await wait(retrySeconds);
-    })();
-    if (--open === 0 && !stopped) void report('working');
+    const { answer, stopped } = await askOwner(['ask_permission', 'take_permission_answer'], shown, signal);
     if (stopped) return denied('The task ended.');
     if (answer !== 'allow') {
       refused.add(toolUseID);

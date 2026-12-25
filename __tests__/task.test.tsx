@@ -6,12 +6,14 @@ const id = '00000000-0000-0000-0000-0000000000f1';
 let mockId = id;
 const mockRead = jest.fn();
 const mockAnswer = jest.fn(async () => null);
+const mockReply = jest.fn(async () => null);
 
 jest.mock('expo-router', () => ({ Link: () => null, useLocalSearchParams: () => ({ id: mockId }) }));
 jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: { name: 'Test Mac', online: true } }) }));
 jest.mock('@/services/tasks', () => ({
   readTask: (task: string) => mockRead(task),
   answerPermission: (...args: unknown[]) => mockAnswer(...(args as [])),
+  answerQuestion: (...args: unknown[]) => mockReply(...(args as [])),
 }));
 
 it('shows what the task said and did', async () => {
@@ -20,6 +22,7 @@ it('shows what the task said and did', async () => {
     data: {
       task: { id, title: 'Fix the tests', folder: 'api', status: 'working', updated_at: now },
       requests: [],
+      questions: [],
       entries: [{ id: '1', kind: 'said', body: 'On it.', created_at: now }, { id: '2', kind: 'did', body: 'Edited a.ts', created_at: now }],
     },
   });
@@ -36,6 +39,7 @@ it('shows what is asked and sends the answer; a cut request can only be denied',
     data: {
       task: { id, title: 'Fix', folder: 'api', status: 'waiting', updated_at: new Date().toISOString() },
       entries: [],
+      questions: [],
       requests: [asked('r1', 'npm test', true), asked('r2', 'very long', false)],
     },
   });
@@ -45,6 +49,34 @@ it('shows what is asked and sends the answer; a cut request can only be denied',
   await fireEvent.press(screen.getByText('Approve once'));
   expect(mockAnswer).toHaveBeenCalledWith('r1', true);
   expect(screen.getByText('Sending your answer to your Mac…')).toBeOnTheScreen();
+  await view.unmount();
+});
+
+it('sends the choice only once every question has an answer', async () => {
+  const option = (label: string) => ({ label, description: '' });
+  mockRead.mockResolvedValue({
+    data: {
+      task: { id, title: 'Fix', folder: 'api', status: 'waiting', updated_at: new Date().toISOString() },
+      entries: [],
+      requests: [],
+      questions: [{
+        id: 'q1',
+        answered: false,
+        questions: [
+          { question: 'Which way?', multi: false, options: [option('Up'), option('Even')] },
+          { question: 'Which files?', multi: true, options: [option('a'), option('b')] },
+        ],
+      }],
+    },
+  });
+  const view = await render(<TaskScreen />);
+  await fireEvent.press(await screen.findByText('Up'));
+  await fireEvent.press(screen.getByText('Send answer'));
+  expect(mockReply).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText('b'));
+  await fireEvent.changeText(screen.getByLabelText('Add your own answer (optional)'), 'and c');
+  await fireEvent.press(screen.getByText('Send answer'));
+  expect(mockReply).toHaveBeenCalledWith('q1', [{ picked: [0], other: '' }, { picked: [1], other: 'and c' }]);
   await view.unmount();
 });
 

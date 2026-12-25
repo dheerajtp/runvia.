@@ -17,6 +17,21 @@ export type TaskEntry = { id: string; kind: 'said' | 'did'; body: string; create
 
 export type PermissionRequest = { id: string; title: string; detail: string; whole: boolean; answered: boolean };
 
+export type Question = { question: string; multi: boolean; options: { label: string; description: string }[] };
+export type QuestionRequest = { id: string; questions: Question[]; answered: boolean };
+export type Reply = { picked: number[]; other: string };
+
+/** Returns a message when the answer did not count, otherwise null. */
+export async function answerQuestion(request: string, replies: Reply[]): Promise<string | null> {
+  const failed = 'Your answer did not go through. Check your connection or make the answer shorter, then try again.';
+  try {
+    const { data, error } = await supabase.rpc('answer_question', { request, replies });
+    return error || !data ? failed : null;
+  } catch {
+    return failed;
+  }
+}
+
 /** Returns a message when the answer did not count, otherwise null. */
 export async function answerPermission(request: string, allow: boolean): Promise<string | null> {
   const failed = 'Your answer did not go through. Check your connection, then try again.';
@@ -28,17 +43,18 @@ export async function answerPermission(request: string, allow: boolean): Promise
   }
 }
 
-/** One task, its latest entries and what it is asking to do. `data` is null when there is no such task (or it is not yours). */
-export async function readTask(id: string): Promise<{ data: { task: Task; entries: TaskEntry[]; requests: PermissionRequest[] } | null } | { message: string }> {
+/** One task, its latest entries and what it is asking. `data` is null when there is no such task (or it is not yours). */
+export async function readTask(id: string): Promise<{ data: { task: Task; entries: TaskEntry[]; requests: PermissionRequest[]; questions: QuestionRequest[] } | null } | { message: string }> {
   const broken = 'Could not load this task. Check your connection.';
   try {
-    const [task, entries, requests] = await Promise.all([
+    const [task, entries, requests, questions] = await Promise.all([
       supabase.from('tasks').select('id, title, folder, status, updated_at').eq('id', id).maybeSingle(),
       supabase.rpc('my_task_entries', { task: id }),
       supabase.rpc('my_permission_requests', { task: id }),
+      supabase.rpc('my_questions', { task: id }),
     ]);
-    if (task.error || entries.error || requests.error) return { message: broken };
-    return { data: task.data && { task: task.data as Task, entries: entries.data as TaskEntry[], requests: requests.data as PermissionRequest[] } };
+    if (task.error || entries.error || requests.error || questions.error) return { message: broken };
+    return { data: task.data && { task: task.data as Task, entries: entries.data as TaskEntry[], requests: requests.data as PermissionRequest[], questions: questions.data as QuestionRequest[] } };
   } catch {
     return { message: broken };
   }

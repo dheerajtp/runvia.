@@ -14,6 +14,7 @@ function action(tool: string, input: Record<string, unknown>) {
   if (tool === 'Bash') return String(input.description || 'Ran a command');
   if (tool === 'Grep' || tool === 'Glob') return 'Searched the project';
   if (tool === 'WebSearch' || tool === 'WebFetch') return 'Looked something up online';
+  if (tool === 'AskUserQuestion') return 'Asked a question';
   return 'Used another tool';
 }
 
@@ -50,6 +51,43 @@ function real(path: string) {
 const hidden = /(?![\n\t ])[\p{Cc}\p{Cf}\p{Cn}\p{Co}\p{Cs}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}\p{Zs}\u2800]|\\(?=u\{)/gu;
 const visible = (text: string) => text.replace(hidden, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
 
+type Asked = { question: string; multiSelect?: boolean; options: { label: string; description?: string }[] };
+/** One reply for each question: which choices, and what the owner typed. */
+type Reply = { picked: number[]; other: string };
+
+const text = (value: unknown): value is string => typeof value === 'string' && !!value.replaceAll('\0', '').trim();
+const show = (value: string) => visible(value.replaceAll('\0', ''));
+
+/** Claude's questions as the owner reads them, or null when they are not in the expected shape. */
+export function choices(input: Record<string, unknown>) {
+  const asked = input.questions as Asked[];
+  const sound = Array.isArray(asked) && asked.length > 0 && asked.every((q) =>
+    text(q?.question) && Array.isArray(q.options) && q.options.every((o) => text(o?.label)));
+  if (!sound) return null;
+  return asked.map((q) => ({
+    question: show(q.question),
+    multi: q.multiSelect === true,
+    options: q.options.map((o) => ({ label: show(o.label), description: show(String(o.description ?? '')) })),
+  }));
+}
+
+/** The owner's reply in Claude's own wording, or null when it does not fit what was asked. */
+export function answers(input: Record<string, unknown>, replies: unknown) {
+  const asked = input.questions as Asked[];
+  if (!Array.isArray(replies) || replies.length !== asked.length) return null;
+  const result: [string, string][] = [];
+  for (const [i, q] of asked.entries()) {
+    const { picked, other } = (replies[i] ?? {}) as Partial<Reply>;
+    if (!Array.isArray(picked) || typeof other !== 'string') return null;
+    const chosen = picked.map((n) => q.options[n]?.label);
+    if (other.trim()) chosen.push(other.trim());
+    if (new Set(picked).size !== picked.length || chosen.includes(undefined as never)) return null;
+    if (!chosen.length || (!q.multiSelect && chosen.length > 1)) return null;
+    result.push([q.question, chosen.join(', ')]);
+  }
+  return Object.fromEntries(result);
+}
+
 /** What the owner must read to approve one tool call. Nothing is left out; the server marks what is too long. */
 export function question(tool: string, input: Record<string, unknown>, folder: string) {
   const path = String(input.file_path ?? input.notebook_path ?? '');
@@ -72,7 +110,7 @@ export function question(tool: string, input: Record<string, unknown>, folder: s
  * Turns Claude's messages into entries. An action is listed only once it has happened, so one
  * that is still waiting for permission does not show. Thinking, tool output and subagents are left out.
  */
-export function entryReader(denied: ReadonlySet<string> = new Set()) {
+export function entryReader(denied: ReadonlySet<string> = new Set(), answered: ReadonlySet<string> = new Set()) {
   const started = new Map<string, string>();
   return (message: SDKMessage): Entry[] => {
     if ((message.type !== 'assistant' && message.type !== 'user') || message.parent_tool_use_id) return [];
@@ -88,7 +126,7 @@ export function entryReader(denied: ReadonlySet<string> = new Set()) {
       } else if (block.type === 'tool_result') {
         const line = started.get(block.tool_use_id);
         // Known from the answer itself: tool output is never trusted to say so.
-        if (line) entries.push({ kind: 'did', body: denied.has(block.tool_use_id) ? 'You denied a request' : block.is_error ? `${line} (did not work)` : line });
+        if (line) entries.push({ kind: 'did', body: denied.has(block.tool_use_id) ? 'You denied a request' : answered.has(block.tool_use_id) ? 'You answered a question' : block.is_error ? `${line} (did not work)` : line });
       }
     }
     return entries;

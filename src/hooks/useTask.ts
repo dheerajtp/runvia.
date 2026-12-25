@@ -2,13 +2,13 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useLatest } from '@/hooks/useLatest';
-import { readTask, type PermissionRequest, type Task, type TaskEntry } from '@/services/tasks';
+import { readTask, type PermissionRequest, type QuestionRequest, type Task, type TaskEntry } from '@/services/tasks';
 import { ago } from '@/utils/ago';
 
 const taskId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const statuses = { working: 'Working', waiting: 'Waiting for you', finished: 'Finished', stopped: 'Stopped' };
 
-type Found = { task: Task & { statusName: string }; entries: (TaskEntry & { age: string })[]; requests: PermissionRequest[] } | null;
+type Found = { task: Task & { statusName: string }; entries: (TaskEntry & { age: string })[]; requests: PermissionRequest[]; questions: QuestionRequest[] } | null;
 
 /** The task named in the address; `found` is undefined until first read, null when there is no such task. */
 export function useTask() {
@@ -18,13 +18,14 @@ export function useTask() {
     const result = await readTask(id);
     if ('message' in result) return result;
     if (!result.data) return { data: null };
-    const { task, entries, requests } = result.data;
+    const { task, entries, requests, questions } = result.data;
     const now = Date.now();
     return {
       data: {
         task: { ...task, statusName: statuses[task.status] },
         entries: entries.map((entry) => ({ ...entry, age: ago(entry.created_at, now) })),
         requests,
+        questions,
       },
     };
   }, [id]);

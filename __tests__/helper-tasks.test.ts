@@ -3,7 +3,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { askTasks } from '../helper/src/askTasks';
-import { entryReader, question } from '../helper/src/entries';
+import { answers, choices, entryReader, question } from '../helper/src/entries';
 import { runTask, type Claude } from '../helper/src/runTask';
 
 function run(claude: Claude, trusted = false) {
@@ -61,17 +61,58 @@ it('waits for the owner, then does exactly what the answer says', async () => {
   }
 });
 
-it('leaves a question waiting, and denies a request whose task has ended', async () => {
+const asked = {
+  questions: [
+    { question: 'Which way?\u202E', header: 'Way', options: [{ label: 'Up\u202E', description: 'Usual' }, { label: 'Even', description: '' }] },
+    { question: 'Which files?', header: 'Files', multiSelect: true, options: [{ label: 'a', description: '' }, { label: 'b', description: '' }] },
+  ],
+};
+
+it('asks the owner, then answers Claude in its own wording', async () => {
+  const sent = jest.fn();
+  const client = {
+    rpc: async (name: string, args: { questions?: unknown }) => {
+      if (name === 'ask_question') sent(args.questions);
+      const reply = [{ picked: [0], other: '' }, { picked: [1], other: ' and c ' }];
+      return { data: name === 'take_question_answer' ? reply : true, error: null };
+    },
+  } as never;
+  const answered = jest.fn();
+  const claude: Claude = async function* ({ options }) {
+    answered(await options.canUseTool!('AskUserQuestion', asked, { signal: new AbortController().signal } as never));
+    yield result('success');
+  };
+
+  await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick });
+
+  expect(sent.mock.calls[0][0][0]).toMatchObject({ question: 'Which way?\\u{202e}', multi: false });
+  expect(answered).toHaveBeenCalledWith({
+    behavior: 'allow',
+    updatedInput: { ...asked, answers: { 'Which way?\u202E': 'Up\u202E', 'Which files?': 'b, and c' } },
+  });
+});
+
+it('takes no reply that does not fit what was asked', () => {
+  const one = { picked: [0], other: '' };
+  for (const replies of [null, [one], [one, { picked: [], other: ' ' }], [one, { picked: [2], other: '' }], [{ picked: [0, 1], other: '' }, one], [one, { picked: [1, 1], other: '' }]]) {
+    expect(answers(asked, replies)).toBeNull();
+  }
+  expect(choices({ questions: [{ question: 'x' }] })).toBeNull();
+});
+
+it('leaves a question waiting while there is no answer, and gives up when the task ends', async () => {
   const stop = new AbortController();
   const answered = jest.fn();
-  const { statuses } = run(async function* ({ options }) {
-    answered((await options.canUseTool!('AskUserQuestion', {}, { signal: stop.signal } as never))!.behavior);
-  });
+  const client = { rpc: async (name: string) => ({ data: name === 'take_question_answer' ? null : 'id', error: null }) } as never;
+  const claude: Claude = async function* ({ options }) {
+    answered((await options.canUseTool!('AskUserQuestion', asked, { signal: stop.signal } as never))!.behavior);
+  };
+  const done = runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: tick });
   await tick();
-  expect(statuses).toEqual(['waiting']);
+  await tick();
   expect(answered).not.toHaveBeenCalled();
   stop.abort();
-  await tick();
+  await done;
   expect(answered).toHaveBeenCalledWith('deny');
 });
 

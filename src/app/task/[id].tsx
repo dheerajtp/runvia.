@@ -5,6 +5,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { MacPill } from '@/components/MacPill';
 import { NavLink } from '@/components/NavLink';
 import { PermissionCard } from '@/components/PermissionCard';
+import { QuestionCard } from '@/components/QuestionCard';
 import { ScreenFrame } from '@/components/ScreenFrame';
 import { useComputer } from '@/hooks/useComputer';
 import { useTask } from '@/hooks/useTask';
@@ -39,14 +40,12 @@ export default function TaskScreen() {
       <ErrorMessage message={error} />
       {found === null && <Text style={note}>This task is no longer here.</Text>}
       {running && computer?.online === false && <Text style={note}>Your Mac is offline, so this may be out of date.</Text>}
-      {task?.status === 'waiting' && !found?.requests.length && (
-        <Text style={note}>Claude is asking something you can&apos;t answer from Runvia yet. To carry on, start this task again in Claude Code on your Mac.</Text>
-      )}
       {found?.requests.map((request) => <PermissionCard key={request.id} request={request} offline={computer?.online === false} />)}
-      {found && (
+      {found?.questions.map((request) => <QuestionCard key={request.id} request={request} offline={computer?.online === false} />)}
+      {found && (found.entries.length > 0 || (!found.requests.length && !found.questions.length)) && (
         <>
           <Text accessibilityRole="header" style={[styles.heading, { color: theme.textPrimary }]}>{running ? "What it's doing" : 'What it did'}</Text>
-          {!found.entries.length && !found.requests.length && <Text style={note}>Nothing yet. Claude&apos;s messages and actions appear here.</Text>}
+          {!found.entries.length && <Text style={note}>Nothing yet. Claude&apos;s messages and actions appear here.</Text>}
           {found.entries.map((entry) => <EntryRow key={entry.id} entry={entry} />)}
         </>
       )}
