@@ -3,14 +3,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type Claude = (input: { prompt: string; options: Options }) => AsyncIterable<SDKMessage>;
 
-type Task = { prompt: string; folder: string; folderName: string };
+type Task = { prompt: string; folder: string; folderName: string; trusted: boolean };
 type Tools = { claude: Claude; env: Options['env']; say: (line: string) => void; wait: (seconds: number) => Promise<unknown> };
 
 const retrySeconds = 5;
 const words = { working: 'is working', waiting: 'is waiting for an answer', finished: 'finished', stopped: 'stopped' };
 
 /** Runs one Claude Code task and keeps its status on the server. Never approves anything itself. */
-export async function runTask(client: SupabaseClient, { prompt, folder, folderName }: Task, { claude, env, say, wait }: Tools) {
+export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted }: Task, { claude, env, say, wait }: Tools) {
   const title = prompt.slice(0, 100);
   const started = await client.rpc('start_task', { title, folder: folderName });
   if (started.error || !started.data) return say('Could not start the task. Check your connection, then type it again.');
@@ -34,7 +34,9 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
   say(`"${title}" ${words.working}.`);
   let finished = false;
   try {
-    const options: Options = { cwd: folder, env, permissionMode: 'default', systemPrompt: { type: 'preset', preset: 'claude_code' }, canUseTool };
+    // Without 'project' and 'local', nothing in the folder can run or allow anything by itself.
+    const settingSources: Options['settingSources'] = trusted ? ['user', 'project', 'local'] : ['user'];
+    const options: Options = { settingSources, cwd: folder, env, permissionMode: 'default', systemPrompt: { type: 'preset', preset: 'claude_code' }, canUseTool };
     for await (const message of claude({ prompt, options })) {
       if (message.type === 'result') finished = message.subtype === 'success' && !message.is_error;
     }

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { askTasks } from '../helper/src/askTasks';
 import { runTask, type Claude } from '../helper/src/runTask';
 
-function run(claude: Claude) {
+function run(claude: Claude, trusted = false) {
   const statuses: string[] = [];
   const client = {
     rpc: async (name: string, args: { new_status: string }) => {
@@ -11,7 +11,7 @@ function run(claude: Claude) {
       return { data: 'id', error: null };
     },
   } as never;
-  const done = runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x' }, { claude, env: {}, say: () => {}, wait: async () => {} });
+  const done = runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted }, { claude, env: {}, say: () => {}, wait: async () => {} });
   return { statuses, done };
 }
 
@@ -43,7 +43,7 @@ it('waits, and never approves, when Claude asks for permission', async () => {
 });
 
 it('starts a task only for a folder that exists', async () => {
-  const answers = ['/no/such/folder', tmpdir(), 'Fix it'];
+  const answers = ['/no/such/folder', tmpdir(), '', 'Fix it'];
   const start = jest.fn();
   const ask = async () => {
     const next = answers.shift();
@@ -54,5 +54,13 @@ it('starts a task only for a folder that exists', async () => {
   await askTasks({ ask, say: () => {} }, start);
 
   expect(start).toHaveBeenCalledTimes(1);
-  expect(start).toHaveBeenCalledWith(expect.objectContaining({ prompt: 'Fix it' }));
+  expect(start).toHaveBeenCalledWith(expect.objectContaining({ prompt: 'Fix it', trusted: false }));
+});
+
+it('loads a folder\'s own settings only when it is trusted', async () => {
+  for (const [trusted, sources] of [[false, ['user']], [true, ['user', 'project', 'local']]] as const) {
+    const seen = jest.fn();
+    await run(async function* ({ options }) { seen(options.settingSources); yield result('success'); }, trusted).done;
+    expect(seen).toHaveBeenCalledWith(sources);
+  }
 });
