@@ -27,6 +27,11 @@ function toMessage(error: AuthError | null): string | null {
   return messages.get(error.code) ?? generalMessage;
 }
 
+// The server gives this general code when a new password is too long.
+function toNewPasswordMessage(error: AuthError | null): string | null {
+  return error?.code === 'validation_failed' ? 'That password cannot be used. Try a shorter one.' : toMessage(error);
+}
+
 async function neverThrow(action: () => Promise<string | null>): Promise<string | null> {
   try {
     return await action();
@@ -45,7 +50,7 @@ export function signIn(email: string, password: string) {
 export function signUp(email: string, password: string) {
   return neverThrow(async () => {
     const { error } = await supabase.auth.signUp({ email: email.trim(), password });
-    return toMessage(error);
+    return toNewPasswordMessage(error);
   });
 }
 
@@ -69,7 +74,7 @@ export function resetPassword(email: string, code: string, password: string) {
       if (error) return toMessage(error);
     }
     const { error } = await resetClient.auth.updateUser({ password });
-    if (error) return toMessage(error);
+    if (error) return toNewPasswordMessage(error);
 
     // The password is saved from here on, so no later problem may read as a failed reset.
     await neverThrow(async () => toMessage((await resetClient.auth.signOut({ scope: 'local' })).error));

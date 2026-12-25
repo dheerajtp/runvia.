@@ -22,6 +22,8 @@ export function useForgotPassword() {
       setNotice(null);
       const problem = checkEmail(email) ?? (await sendResetCode(email));
       if (problem) return problem;
+      // Back to the address the code went to, in case it was edited while sending.
+      setEmail(email);
       setCode('');
       setNotice(codeSent);
       setStep('code');

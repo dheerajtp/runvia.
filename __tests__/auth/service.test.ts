@@ -56,6 +56,15 @@ it.each([
   expect(message).not.toContain(raw);
 });
 
+it('suggests a shorter password only when one is being set', async () => {
+  main.signUp.mockResolvedValue(refused('validation_failed', 400));
+  reset.updateUser.mockResolvedValue(refused('validation_failed', 400));
+  main.signInWithPassword.mockResolvedValue(refused('validation_failed', 400));
+  expect(await signUp('me@example.com', 'long')).toContain('shorter');
+  expect(await resetPassword('me@example.com', '123456', 'long')).toContain('shorter');
+  expect(await signIn('me@example.com', 'long')).toContain('Something went wrong');
+});
+
 it('tells a lost connection from a server fault, and never throws', async () => {
   main.signInWithPassword.mockResolvedValueOnce({ error: new AuthRetryableFetchError(raw, 0) });
   expect(await signIn('me@example.com', 'x')).toContain('Check your connection');

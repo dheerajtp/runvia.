@@ -37,6 +37,38 @@ it('sends one request for a double tap and keeps what was typed after an error',
   expect(result.current.error).toContain('at least 8');
 });
 
+it('drops a late error after switching between sign in and sign up', async () => {
+  let finish = (_message: string | null) => {};
+  jest.mocked(signIn).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  const { result } = await renderHook(() => useSignInForm());
+  await act(async () => {
+    result.current.setEmail('me@example.com');
+    result.current.setPassword('x');
+  });
+  await act(async () => result.current.submit());
+  await act(async () => result.current.setMode('signUp'));
+  await act(async () => finish('No.'));
+  expect(result.current).toMatchObject({ mode: 'signUp', busy: false, error: null });
+});
+
+it('checks the code against the email it was sent to, even if edited while sending', async () => {
+  let finish = (_message: string | null) => {};
+  jest.mocked(sendResetCode).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  jest.mocked(resetPassword).mockResolvedValue(null);
+  const { result } = await renderHook(() => useForgotPassword());
+  await act(async () => result.current.setEmail('sent@example.com'));
+  await act(async () => result.current.sendCode());
+  await act(async () => result.current.setEmail('edited@example.com'));
+  await act(async () => finish(null));
+  expect(result.current).toMatchObject({ step: 'code', email: 'sent@example.com' });
+  await act(async () => {
+    result.current.setCode('123456');
+    result.current.setPassword('new password');
+  });
+  await act(async () => result.current.save());
+  expect(resetPassword).toHaveBeenCalledWith('sent@example.com', '123456', 'new password');
+});
+
 it('moves to the code step, clears the code on resend and saves', async () => {
   jest.mocked(sendResetCode).mockResolvedValue(null);
   jest.mocked(resetPassword).mockResolvedValue(null);
