@@ -18,7 +18,7 @@ export function MainButton({ title, busy, onPress, quiet }: Props) {
       // `hovered` is set on web only, and React Native's types leave it out.
       style={({ hovered }: PressableStateCallbackType & { hovered?: boolean }) => [
         styles.button,
-        { borderColor: quiet ? theme.border : theme.primary, outlineColor: theme.primary, outlineOffset: 2 },
+        { borderColor: quiet && (!hovered || busy) ? theme.border : theme.primary, outlineColor: theme.primary, outlineOffset: 2 },
         !quiet && { backgroundColor: hovered && !busy ? theme.primaryHover : theme.primary },
         busy && styles.busy,
       ]}>

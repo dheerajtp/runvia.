@@ -1,3 +1,4 @@
+import { usePreventRemove } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
@@ -14,6 +15,8 @@ export default function ForgotPassword() {
   const form = useForgotPassword();
   const onCodeStep = form.step === 'code';
   useAnnounce(form.notice);
+  // A sign-in already sent cannot be taken back, so Back waits for it. `?.` because test stand-ins for the router leave it out.
+  usePreventRemove?.(onCodeStep && form.busy);
   return (
     <ScreenFrame
       title={onCodeStep ? 'Set a new password' : 'Forgot password'}
