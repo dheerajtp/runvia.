@@ -19,7 +19,7 @@ function action(tool: string, input: Record<string, unknown>) {
 }
 
 /** Where a path really leads: every link followed in turn, as the system does it, also for a file not there yet. */
-function real(path: string) {
+export function real(path: string) {
   const parts = path.split(sep);
   let at: string = sep;
   let links = 0;
@@ -49,7 +49,7 @@ function real(path: string) {
 
 /** Hidden, blank and direction-changing characters are written out, and so is a backslash that would imitate that. */
 const hidden = /(?![\n\t ])[\p{Cc}\p{Cf}\p{Cn}\p{Co}\p{Cs}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}\p{Zs}\u2800]|\\(?=u\{)/gu;
-const visible = (text: string) => text.replace(hidden, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
+export const visible = (text: string) => text.replace(hidden, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
 
 type Asked = { question: string; multiSelect?: boolean; options: { label: string; description?: string }[] };
 /** One reply for each question: which choices, and what the owner typed. */
@@ -88,14 +88,19 @@ export function answers(input: Record<string, unknown>, replies: unknown) {
   return Object.fromEntries(result);
 }
 
+/** A path as the owner reads it. Outside the project the full path shows, so it cannot pass for a project file. */
+export function shownPath(folder: string, path: string) {
+  const target = real(resolve(folder, path));
+  const inside = relative(real(folder), target);
+  return inside && !inside.startsWith('..') && !isAbsolute(inside) ? inside : target;
+}
+
 /** What the owner must read to approve one tool call. Nothing is left out; the server marks what is too long. */
 export function question(tool: string, input: Record<string, unknown>, folder: string) {
   const path = String(input.file_path ?? input.notebook_path ?? '');
   // Claude's tools trim a path and read a leading ~ as the home folder, so the card does too.
   const target = path && real(resolve(folder, path.trim().replace(/^~(?=$|\/)/, homedir())));
-  const inside = path && relative(real(folder), target);
-  // Outside the project the full path shows, so it cannot pass for a project file.
-  const file = inside && !inside.startsWith('..') && !isAbsolute(inside) ? inside : target;
+  const file = target && shownPath(folder, target);
   const [title, detail] =
     tool === 'Bash' ? [input.dangerouslyDisableSandbox ? 'Run this command outside the sandbox?' : 'Run this command?', String(input.command ?? '')]
     : path && tool === 'Read' ? ['Read this file?', file]

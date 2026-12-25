@@ -8,7 +8,7 @@
 - Activity, follow-up and Stop work as they do for Claude. While a Codex task waits, only Stop is offered: a message could not reach it.
 
 ## Behaviour
-- Codex may read, edit and run commands inside the project folder (and temporary folders) without asking, with no network. This is looser than Claude, which asks before edits.
+- Codex may edit and run commands inside the project folder (and temporary folders) without asking, with no network. It can read files anywhere on the Mac. This is looser than Claude, which asks before edits.
 - If it wants more, the task shows Waiting. Runvia does not approve. You can only stop it until feature 10.
 - Runvia sets these limits itself, so looser ones in your Codex settings do not apply. Your own Codex rules, hooks and MCP servers still do.
 - It uses the Codex login already on this Mac. Nothing about it goes to Supabase.

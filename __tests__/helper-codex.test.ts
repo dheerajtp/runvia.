@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 import { codexEntries, type Server } from '../helper/src/codex';
@@ -9,6 +10,7 @@ type Message = { id?: number; method?: string; params?: any };
 function fake(script: (emit: (message: object) => void, turn: number) => void) {
   const got: Message[] = [];
   let turns = 0;
+  let out: (message: object) => void = () => {};
   const start = (): Server => {
     const queue: string[] = [];
     let wake = () => {};
@@ -17,12 +19,16 @@ function fake(script: (emit: (message: object) => void, turn: number) => void) {
       queue.push(JSON.stringify(message));
       wake();
     };
+    out = emit;
     return {
       send: (message: Message) => {
         got.push(message);
         if (message.id === 1) emit({ id: 1, result: {} });
         if (message.id === 2) emit({ id: 2, result: { thread: { id: 'th' } } });
-        if (message.id === 3) script(emit, ++turns);
+        if (message.method === 'turn/start') {
+          emit({ id: message.id, result: { turn: { id: 'tu' } } });
+          script(emit, ++turns);
+        }
       },
       lines: (async function* () {
         while (!closed) {
@@ -36,19 +42,22 @@ function fake(script: (emit: (message: object) => void, turn: number) => void) {
       },
     } as Server;
   };
-  return { got, start };
+  return { got, start, emit: (message: object) => out(message) };
 }
 
 const note = (method: string, params: object) => ({ method, params: { threadId: 'th', ...params } });
 const done = note('turn/completed', { turn: { status: 'completed' } });
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-async function run(codex: () => Server, trusted = false) {
+async function run(codex: () => Server, trusted = false, answer?: unknown) {
+  const asked: any[] = [];
   const statuses: string[] = [];
   const entries: string[] = [];
   const running = new Map<string, Running>();
   const client = {
-    rpc: async (name: string, args: { new_status?: string; body?: string }) => {
+    rpc: async (name: string, args: any) => {
+      if (name === 'ask_permission' || name === 'ask_question') asked.push(args);
+      if (name.startsWith('take_')) return { data: answer ?? null, error: null };
       if (name === 'set_task_status') statuses.push(args.new_status!);
       if (name === 'add_task_entry') entries.push(args.body!);
       return { data: name === 'start_task' ? 't' : true, error: null };
@@ -57,7 +66,7 @@ async function run(codex: () => Server, trusted = false) {
   const claude = jest.fn();
   const task = { prompt: 'Fix it', folder: tmpdir(), folderName: 'x', trusted, tool: 'codex' as const };
   const ran = runTask(client, task, { claude, codex, env: {}, say: () => {}, wait: tick, running });
-  return { statuses, entries, running, ran };
+  return { statuses, entries, asked, running, ran };
 }
 
 it('runs a task in a limited folder and continues it for a follow-up', async () => {
@@ -79,17 +88,114 @@ it('runs a task in a limited folder and continues it for a follow-up', async () 
   expect(params.config.projects['/']).toEqual({ trust_level: 'untrusted' });
 });
 
-it('never answers a request from Codex: it shows as waiting until stopped', async () => {
-  const { got, start } = fake((emit) => emit({ id: 0, method: 'item/commandExecution/requestApproval', params: { threadId: 'th' } }));
-  const task = await run(start, true);
-  await tick();
-  await tick();
+const ask = (method: string, params: object) => ({ id: 0, method, params: { threadId: 'th', ...params } });
+const command = ask('item/commandExecution/requestApproval', { kind: 'command', command: 'touch ~/x', cwd: tmpdir() });
+const reply = (got: Message[]) => got.find((m) => m.id === 0 && !m.method) as any;
+/** Sends one request, then ends the turn once Runvia has replied. */
+async function request(message: object, answer: unknown, before?: object) {
+  let finish = () => {};
+  const { got, start } = fake((emit) => {
+    finish = () => emit(done);
+    if (before) emit(before);
+    emit(message);
+  });
+  const task = await run(start, false, answer);
+  for (let i = 0; i < 100 && !reply(got); i++) await tick();
+  finish();
+  await task.ran;
+  return { ...task, got, reply: reply(got) };
+}
+
+it('accepts a command only when the owner approves it, only once', async () => {
+  const yes = await request(command, 'allow');
+  expect(yes.reply.result).toEqual({ decision: 'accept' });
+  expect(yes.asked[0]).toMatchObject({ title: "Run this command outside Codex's limits?", detail: 'touch ~/x' });
+  expect(yes.statuses).toEqual(['waiting', 'working', 'finished']);
+  const no = await request(command, 'deny');
+  expect(no.reply.result).toEqual({ decision: 'decline' });
+  expect(no.entries).toEqual(['You denied a request']);
+});
+
+it('shows which files a change touches, and declines what it cannot show', async () => {
+  const change = ask('item/fileChange/requestApproval', { itemId: 'i' });
+  const item = note('item/started', { item: { type: 'fileChange', id: 'i', changes: [{ path: '/etc/a', kind: { type: 'update', move_path: '/etc/b' } }] } });
+  const shown = await request(change, 'allow', item);
+  expect(shown.reply.result).toEqual({ decision: 'accept' });
+  expect(shown.asked[0].detail).toMatch(/^Edit .*etc\/a and move it to .*etc\/b$/);
+  expect((await request(change, 'allow')).reply.result).toEqual({ decision: 'decline' });
+});
+
+it('gives extra permissions for one turn, or none', async () => {
+  const permissions = { network: { enabled: true }, fileSystem: null };
+  const more = ask('item/permissions/requestApproval', { permissions, reason: null });
+  expect((await request(more, 'allow')).reply.result).toEqual({ permissions: { network: { enabled: true } }, scope: 'turn' });
+  expect((await request(more, 'deny')).reply.result).toEqual({ permissions: {}, scope: 'turn' });
+});
+
+it('asks before an MCP tool, and refuses forms and unknown requests', async () => {
+  const tool = ask('mcpServer/elicitation/request', { serverName: 'demo', message: 'Run wipe?', requestedSchema: { type: 'object', properties: {} }, _meta: { codex_approval_kind: 'mcp_tool_call', tool_params: { what: 'all' } } });
+  expect((await request(tool, 'allow')).reply.result).toMatchObject({ action: 'accept' });
+  expect((await request(tool, 'deny')).reply.result).toMatchObject({ action: 'decline' });
+  const form = await request(ask('mcpServer/elicitation/request', { serverName: 'demo', mode: 'url', url: 'https://example.com' }), 'allow');
+  expect(form.reply.result).toMatchObject({ action: 'decline' });
+  expect(form.asked).toEqual([]);
+  expect((await request(ask('item/tool/call', {}), 'allow')).reply.error).toBeDefined();
+});
+
+it('answers a blocking question by id and never asks for a secret', async () => {
+  const questions = [
+    { id: 'a', question: 'Colour?', isSecret: false, options: [{ label: 'Blue' }, { label: 'Green' }] },
+    { id: 'b', question: 'Password?', isSecret: true, options: null },
+  ];
+  const got = await request(ask('item/tool/requestUserInput', { questions }), [{ picked: [1], other: '' }]);
+  expect(got.reply.result).toEqual({ answers: { a: { answers: ['Green'] } } });
+  expect(JSON.stringify(got.asked)).not.toContain('Password');
+});
+
+const colour = note('item/completed', { item: { type: 'agentMessage', text: 'Colour?', questions: [{ title: 'Colour?', options: null }] } });
+const typed = [{ picked: [], other: 'Red' }];
+const sent = (got: Message[], method: string) => got.filter((m) => m.method === method).map((m) => m.params.input[0].text);
+
+it('sends an answer into the running turn, or starts a turn with it once that one has ended', async () => {
+  let finish = () => {};
+  const during = fake((emit) => {
+    finish = () => emit(done);
+    emit(colour);
+  });
+  const task = await run(during.start, false, typed);
+  for (let i = 0; i < 100 && !sent(during.got, 'turn/steer').length; i++) await tick();
+  expect(sent(during.got, 'turn/steer')).toEqual(['Colour?\nRed']);
+  during.emit({ id: 4, result: {} });
+  finish();
+  await task.ran;
+  expect(task.statuses).toEqual(['waiting', 'working', 'finished']);
+
+  const after = fake((emit, turn) => {
+    if (turn === 1) emit(colour);
+    emit(done);
+  });
+  const next = await run(after.start, false, typed);
+  await next.ran;
+  expect(sent(after.got, 'turn/start')).toEqual(['Fix it', 'Colour?\nRed']);
+  expect(next.statuses.at(-1)).toBe('finished');
+});
+
+it('approves nothing while offline or after a stop', async () => {
+  const { got, start } = fake((emit) => emit(command));
+  const task = await run(start, true, undefined);
+  for (let i = 0; i < 20; i++) await tick();
   expect(task.statuses).toEqual(['waiting']);
-  expect(got.some((m) => m.id === 0)).toBe(false);
-  expect(Object.keys(got.find((m) => m.method === 'thread/start')!.params.config.projects)).toHaveLength(1);
   task.running.get('t')!.stop();
   await task.ran;
+  expect(reply(got)).toBeUndefined();
   expect(task.statuses).toEqual(['waiting', 'stopped']);
+});
+
+it('states trust for the folder in the case the disk has, and for no parent when trusted', async () => {
+  const { got, start } = fake((emit) => emit(done));
+  await (await run(start, true)).ran;
+  const projects = Object.keys(got.find((m) => m.method === 'thread/start')!.params.config.projects);
+  expect(projects).toEqual([realpathSync.native(tmpdir())]);
 });
 
 it('marks a task stopped when the turn fails', async () => {

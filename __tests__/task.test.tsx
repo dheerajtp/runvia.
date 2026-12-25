@@ -121,14 +121,13 @@ it('explains why a task takes no more messages', async () => {
   }
 });
 
-it('names Codex, and says why a waiting Codex task cannot be approved', async () => {
+it('names Codex, and offers only Stop while it waits', async () => {
   const codex = detail('waiting', true);
   codex.data.task.tool = 'codex';
   mockRead.mockResolvedValue(codex);
   const view = await render(<TaskScreen />);
-  expect(await screen.findByText(/Runvia cannot approve that yet/)).toBeOnTheScreen();
+  expect(await screen.findByText('Stop task')).toBeOnTheScreen();
   expect(screen.queryByLabelText('Send a follow-up')).toBeNull();
-  expect(screen.getByText('Stop task')).toBeOnTheScreen();
   expect(screen.queryByText(/Claude/)).toBeNull();
   await view.unmount();
   codex.data.task.status = 'working';

@@ -43,9 +43,6 @@ export default function TaskScreen() {
       <ErrorMessage message={error} />
       {found === null && <Text style={note}>This task is no longer here.</Text>}
       {running && computer?.online === false && <Text style={note}>Your Mac is offline, so this may be out of date.</Text>}
-      {task?.tool === 'codex' && task.status === 'waiting' && (
-        <Text style={note}>Codex wants to do something outside what it may do on its own. Runvia cannot approve that yet. Stop the task below to end it.</Text>
-      )}
       {found?.requests.map((request) => <PermissionCard key={request.id} request={request} offline={computer?.online === false} />)}
       {found?.questions.map((request) => <QuestionCard key={request.id} request={request} offline={computer?.online === false} />)}
       {found && (found.entries.length > 0 || (!found.requests.length && !found.questions.length)) && (

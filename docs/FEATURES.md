@@ -11,7 +11,7 @@
 - [x] 7. Answer its questions
 - [x] 8. Send it a follow-up message, or stop it
 - [x] 9. Start a Codex task through Runvia and see its status
-- [ ] 10. Answer Codex permission requests and questions
+- [x] 10. Answer Codex permission requests and questions
 - [ ] 11. Keep the Mac awake while a task is running (lid open)
 - [ ] 12. Get a phone alert when a task needs you (iPhone needs Apple's paid developer account)
 

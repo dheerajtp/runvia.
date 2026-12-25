@@ -26,7 +26,7 @@ export function QuestionBlock({ question, reply, disabled, onPick, onType }: Pro
           onPress={() => onPick(i)}
         />
       ))}
-      <Field label={question.multi ? 'Add your own answer (optional)' : 'Or type a different answer'} value={reply.other} onChangeText={onType} editable={!disabled} autoCapitalize="sentences" autoCorrect />
+      <Field label={!question.options.length ? 'Your answer' : question.multi ? 'Add your own answer (optional)' : 'Or type a different answer'} value={reply.other} onChangeText={onType} editable={!disabled} autoCapitalize="sentences" autoCorrect />
     </View>
   );
 }
