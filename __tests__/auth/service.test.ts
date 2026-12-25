@@ -57,12 +57,23 @@ it.each([
 });
 
 it('suggests a shorter password only when one is being set', async () => {
-  main.signUp.mockResolvedValue(refused('validation_failed', 400));
-  reset.updateUser.mockResolvedValue(refused('validation_failed', 400));
-  main.signInWithPassword.mockResolvedValue(refused('validation_failed', 400));
+  const tooLong = { error: new AuthApiError('Password cannot be longer than 72 characters', 400, 'validation_failed') };
+  main.signUp.mockResolvedValue(tooLong);
+  reset.updateUser.mockResolvedValue(tooLong);
+  main.signInWithPassword.mockResolvedValue(tooLong);
   expect(await signUp('me@example.com', 'long')).toContain('shorter');
   expect(await resetPassword('me@example.com', '123456', 'long')).toContain('shorter');
   expect(await signIn('me@example.com', 'long')).toContain('Something went wrong');
+});
+
+it('asks to check the email when the server refuses its format', async () => {
+  const badEmail = { error: new AuthApiError('Unable to validate email address: invalid format', 400, 'validation_failed') };
+  main.signUp.mockResolvedValue(badEmail);
+  reset.resetPasswordForEmail.mockResolvedValue(badEmail);
+  expect(await signUp('me@example.com,', 'password')).toContain('Check your email address');
+  expect(await sendResetCode('me@example.com,')).toContain('Check your email address');
+  main.signUp.mockResolvedValue(refused('validation_failed', 400));
+  expect(await signUp('me@example.com', 'password')).toContain('Something went wrong');
 });
 
 it('tells a lost connection from a server fault, and never throws', async () => {

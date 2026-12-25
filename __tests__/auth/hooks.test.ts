@@ -37,7 +37,7 @@ it('sends one request for a double tap and keeps what was typed after an error',
   expect(result.current.error).toContain('at least 8');
 });
 
-it('drops a late error after switching between sign in and sign up', async () => {
+it('stays on the same form while a request runs, so its error is always shown', async () => {
   let finish = (_message: string | null) => {};
   jest.mocked(signIn).mockReturnValue(new Promise((resolve) => (finish = resolve)));
   const { result } = await renderHook(() => useSignInForm());
@@ -45,10 +45,17 @@ it('drops a late error after switching between sign in and sign up', async () =>
     result.current.setEmail('me@example.com');
     result.current.setPassword('x');
   });
-  await act(async () => result.current.submit());
+  await act(async () => {
+    result.current.submit();
+    result.current.setMode('signUp');
+  });
   await act(async () => result.current.setMode('signUp'));
   await act(async () => finish('No.'));
-  expect(result.current).toMatchObject({ mode: 'signUp', busy: false, error: null });
+  expect(result.current).toMatchObject({ mode: 'signIn', busy: false, error: 'No.' });
+  await act(async () => result.current.setMode('signIn'));
+  expect(result.current.error).toBe('No.');
+  await act(async () => result.current.setMode('signUp'));
+  expect(result.current).toMatchObject({ mode: 'signUp', error: null });
 });
 
 it('checks the code against the email it was sent to, even if edited while sending', async () => {

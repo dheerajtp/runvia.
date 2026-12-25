@@ -24,12 +24,17 @@ function toMessage(error: AuthError | null): string | null {
   if (isAuthRetryableFetchError(error) && !error.status) {
     return 'Could not connect. Check your connection and try again.';
   }
+  // This general code covers any bad input, so the server's text is read, never shown, to tell them apart.
+  if (error.code === 'validation_failed' && /email/i.test(error.message)) {
+    return 'Check your email address. It does not look right.';
+  }
   return messages.get(error.code) ?? generalMessage;
 }
 
-// The server gives this general code when a new password is too long.
 function toNewPasswordMessage(error: AuthError | null): string | null {
-  return error?.code === 'validation_failed' ? 'That password cannot be used. Try a shorter one.' : toMessage(error);
+  return error?.code === 'validation_failed' && /password/i.test(error.message)
+    ? 'That password cannot be used. Try a shorter one.'
+    : toMessage(error);
 }
 
 async function neverThrow(action: () => Promise<string | null>): Promise<string | null> {

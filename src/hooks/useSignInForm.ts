@@ -11,9 +11,11 @@ export function useSignInForm() {
   const [mode, setModeState] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { busy, error, clearError, run } = useSubmit();
+  const { busy, error, clearError, isRunning, run } = useSubmit();
 
   function setMode(next: Mode) {
+    // Stays put while a request runs, so its answer always shows on the form that sent it.
+    if (next === mode || isRunning()) return;
     setModeState(next);
     clearError();
   }
