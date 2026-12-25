@@ -3,7 +3,7 @@
 ## Version 1: answer from your phone
 
 - [ ] 1. Create an account, sign in and reset a forgotten password (phone and web)
-- [ ] 2. Connect a Mac by typing a short code into the helper program
+- [x] 2. Connect a Mac by typing a short code into the helper program
 - [ ] 3. See whether the Mac is online, and disconnect it
 - [ ] 4. Start a Claude Code task on the Mac through Runvia and see it as working, waiting or finished
 - [ ] 5. Read what the task is doing and saying

@@ -10,6 +10,10 @@ import { useSignInForm } from '@/hooks/useSignInForm';
 
 jest.mock('expo-router', () => ({ Link: jest.requireActual('react-native').Text }));
 jest.mock('@/hooks/useAccount', () => ({ useAccount: jest.fn() }));
+jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ name: null, error: null, loading: false }) }));
+jest.mock('@/hooks/usePairingCode', () => ({
+  usePairingCode: () => ({ code: 'K7QM4TXD', minutes: 10, expired: false, busy: false, error: null, renew: jest.fn() }),
+}));
 jest.mock('@/hooks/useForgotPassword', () => ({ useForgotPassword: jest.fn() }));
 jest.mock('@/hooks/useSignInForm', () => ({ useSignInForm: jest.fn() }));
 
@@ -110,4 +114,15 @@ it('announces that a code was sent, and keeps focus on Enter', async () => {
   await render(<ForgotPassword />);
   expect(announce).toHaveBeenCalledWith('If an account uses that email, we sent it a code.');
   expect(screen.getByLabelText('New password').props.blurOnSubmit).toBe(false);
+});
+
+it('asks for a Mac to be connected, and can still sign out', async () => {
+  jest.mocked(useAccount).mockReturnValue({ email: 'a@example.com', busy: false, error: null, signOut: jest.fn() });
+
+  await render(<Home />);
+
+  expect(screen.getByRole('header')).toHaveTextContent('Connect your Mac');
+  expect(screen.getByText('K7QM 4TXD')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Get a new code' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeOnTheScreen();
 });

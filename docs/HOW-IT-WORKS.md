@@ -16,9 +16,15 @@ The app (phone and web) and the helper program (on your Mac) talk through Supaba
 3. `npm start`, then press `w` for the web app.
 4. `npm run helper` for the helper program.
 
+## Connect a Mac
+
+Sign in, then run `npm run helper` and type in the code the app shows. The helper keeps its own sign-in in `~/.runvia/session.json`; delete that file to start over.
+
 ## Server settings
 
 - Set on the hosted project: passwords of at least 8 characters, no email confirmation.
+- Anonymous sign-ins are on: the helper uses one. It can see nothing until it claims a code.
+- Database changes are in `supabase/migrations/`, their tests in `supabase/tests/`.
 - No emails are sent. Password reset is switched off until a mail service is set up.
 
 ## When something breaks
