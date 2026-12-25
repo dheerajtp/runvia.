@@ -2,7 +2,7 @@ import type { CanUseTool, Options, SDKMessage } from '@anthropic-ai/claude-agent
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
-import { entryReader, question, refusal, type Entry } from './entries.ts';
+import { entryReader, question, type Entry } from './entries.ts';
 
 export type Claude = (input: { prompt: string; options: Options }) => AsyncIterable<SDKMessage>;
 
@@ -37,14 +37,15 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
       while ((await client.rpc('add_task_entry', { entry: id, task: started.data, ...entry })).error) await wait(retrySeconds);
     });
   };
-  const read = entryReader();
+  const refused = new Set<string>(); // tool calls the owner denied
+  const read = entryReader(refused);
 
   let open = 0; // requests and questions Claude is waiting on
   let ended = false;
   const waiting = () => void (latest !== 'waiting' && report('waiting'));
 
   // Permission requests and questions both land here. Questions stay unanswered until the app can answer them.
-  const canUseTool: CanUseTool = async (tool, input, { signal }) => {
+  const canUseTool: CanUseTool = async (tool, input, { signal, toolUseID }) => {
     const over = () => signal.aborted || ended;
     const denied = (message: string) => ({ behavior: 'deny' as const, message });
     open++;
@@ -68,7 +69,9 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
     })();
     if (--open === 0 && !stopped) void report('working');
     if (stopped) return denied('The task ended.');
-    return answer === 'allow' ? { behavior: 'allow' } : denied(refusal);
+    if (answer === 'allow') return { behavior: 'allow' };
+    refused.add(toolUseID);
+    return denied('The user denied this in Runvia.');
   };
 
   say(`"${title}" ${words.working}.`);

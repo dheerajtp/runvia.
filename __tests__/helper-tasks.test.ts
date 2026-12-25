@@ -1,7 +1,9 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { askTasks } from '../helper/src/askTasks';
-import { entryReader, question, refusal } from '../helper/src/entries';
+import { entryReader, question } from '../helper/src/entries';
 import { runTask, type Claude } from '../helper/src/runTask';
 
 function run(claude: Claude, trusted = false) {
@@ -76,8 +78,20 @@ it('leaves a question waiting, and denies a request whose task has ended', async
 it('shows the whole request, and the full path only outside the project', () => {
   expect(question('Bash', { command: 'rm -rf build', description: 'Tidy up' }, '/p')).toEqual({ title: 'Run this command?', detail: 'rm -rf build' });
   expect(question('Edit', { file_path: '/p/src/a.ts' }, '/p').detail).toBe('src/a.ts');
-  expect(question('Write', { file_path: '/home/.ssh/config' }, '/p').detail).toBe('/home/.ssh/config');
+  expect(question('Write', { file_path: '/elsewhere/.ssh/config' }, '/p').detail).toBe('/elsewhere/.ssh/config');
   expect(question('WebFetch', { url: 'https://example.com' }, '/p').detail).toContain('https://example.com');
+  expect(question('Bash', { command: 'echo \u202Ehi\r' }, '/p').detail).toBe('echo \\u{202e}hi\\u{d}');
+});
+
+it('shows where a link really leads', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'runvia-')));
+  const project = join(root, 'project');
+  mkdirSync(project);
+  symlinkSync(root, join(project, 'out'));
+  symlinkSync(join(root, 'not-yet'), join(project, 'dangling'));
+  expect(question('Write', { file_path: join(project, 'out', 'a') }, project).detail).toBe(join(root, 'a'));
+  expect(question('Write', { file_path: join(project, 'dangling') }, project).detail).toBe(join(root, 'not-yet'));
+  rmSync(root, { recursive: true });
 });
 
 it('starts a task only for a folder that exists', async () => {
@@ -122,9 +136,9 @@ it('sends messages and finished actions, never commands, output or subagent chat
   ]);
   const denied = [
     says('assistant', [{ type: 'tool_use', id: '3', name: 'Bash', input: { command: 'rm x' } }]),
-    says('user', [{ type: 'tool_result', tool_use_id: '3', content: refusal, is_error: true }]),
+    says('user', [{ type: 'tool_result', tool_use_id: '3', content: 'no', is_error: true }]),
   ];
-  expect(denied.flatMap(read)).toEqual([{ kind: 'did', body: 'You denied a request' }]);
+  expect(denied.flatMap(entryReader(new Set(['3'])))).toEqual([{ kind: 'did', body: 'You denied a request' }]);
 });
 
 it('retries an entry under the same id, in order, before the task is finished', async () => {
