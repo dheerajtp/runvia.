@@ -56,7 +56,7 @@ Later, not now: deleting an account, Google/Apple sign-in, changing email, two-s
 
 - [x] J1: Server settings and reset email
 - [x] J2: Account logic
-- [ ] J3: Screens
+- [x] J3: Screens
 
 ## Jobs
 
@@ -106,6 +106,8 @@ The tester writes `tests/walkthrough/` after J3. Name scripts `*.walk.ts` so Jes
 
 | Job | Commit | Tester | Reviewer |
 | --- | --- | --- | --- |
+| J1, J2 | 3998a45 | | yes |
+| J3 | e83c13f | pass (web, stand-in server) | approve |
 
 ## Needs you
 
@@ -120,8 +122,3 @@ The tester writes `tests/walkthrough/` after J3. Name scripts `*.walk.ts` so Jes
 - The hosted server allows one reset email per address per minute.
 - The late-reset fix may edit `src/services/auth.ts` and `src/hooks/useForgotPassword.ts` (lead approval).
 
-## Resume here (2026-12-25, before Mac restart)
-
-- J1 and J2 are on `team/01` (tip 3998a45). J3 is committed at 66eb2c3 and needs a re-review of 2c80f36..66eb2c3 before combining.
-- The user wants no Docker: remove only Runvia's containers and volumes once Docker responds, then use a hosted Supabase project through the Supabase MCP (ask before creating it).
-- After that: update `.env`, the verify skill, this plan and docs/HOW-IT-WORKS.md for the hosted server; then tester and design check.

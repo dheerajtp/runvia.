@@ -5,24 +5,23 @@ The app (phone and web) and the helper program (on your Mac) talk through Supaba
 ## Folders
 - `src/app/`: the app's screens. `src/theme/`: colours. `src/config.ts`: the app's settings.
 - `helper/src/`: the helper program.
-- `supabase/`: the local database.
+- `supabase/`: server settings. The server itself is the hosted Supabase project `runvia`.
 - `__tests__/`: automatic tests.
 - `docs/`: features, rules and design pictures.
 
 ## Start it
-1. Open Docker.
-2. `npm install`
-3. `npx supabase start`
-4. Copy `.env.example` to `.env` and fill in the values from `npx supabase status`.
-5. `npm start`, then press `w` for the web app.
-6. `npm run helper` for the helper program.
 
-## Email and database settings
-- Emails sent by the local database (such as the password reset code) appear at http://127.0.0.1:54424.
-- After changing `supabase/config.jsonc`, run `npx supabase stop` then `npx supabase start`.
+1. `npm install`
+2. Copy `.env.example` to `.env`. Fill in the project URL and publishable key from the Supabase dashboard.
+3. `npm start`, then press `w` for the web app.
+4. `npm run helper` for the helper program.
+
+## Server settings
+
+- Set on the hosted project: passwords of at least 8 characters, no email confirmation.
+- No emails are sent. Password reset is switched off until a mail service is set up.
 
 ## When something breaks
 - "Missing setting": a line is missing from `.env`.
-- Database will not start: is Docker open? Is another program using ports 54420-54429?
 - Screen will not load: the port may be taken, so use `npm start -- --port 8190`.
 - Anything else: `npm test` points to the file.
