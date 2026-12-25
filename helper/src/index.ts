@@ -11,7 +11,8 @@ import { askTasks } from './askTasks.ts';
 
 import { readConfig } from './config.ts';
 import { connect } from './connect.ts';
-import { runTask } from './runTask.ts';
+import { followUps } from './followUps.ts';
+import { runTask, type Running } from './runTask.ts';
 import { sessionFile } from './sessionFile.ts';
 import { stayOnline } from './stayOnline.ts';
 
@@ -38,13 +39,15 @@ try {
     }
     say('Keep this window open to stay online. Press Ctrl+C to stop; running tasks stop too.');
     const gone = new AbortController();
+    const running = new Map<string, Running>();
+    const listening = followUps(client, running, wait, gone.signal);
     const asking = askTasks({ ask: (question) => ask(question, gone.signal), say }, (task) => {
       const announce = (line: string) => say(`\n${line}`); // off the line where a question is waiting
-      void runTask(client, task, { claude: query, env: process.env, say: announce, wait });
+      void runTask(client, task, { claude: query, env: process.env, say: announce, wait, running });
     });
     await stayOnline(client, say, wait);
     gone.abort();
-    await asking;
+    await Promise.all([asking, listening]);
     say('This Mac was disconnected.');
   }
 } catch (error) {

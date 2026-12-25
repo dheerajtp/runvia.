@@ -9,7 +9,7 @@
 - [x] 5. Read what the task is doing and saying
 - [x] 6. Approve or refuse its permission requests
 - [x] 7. Answer its questions
-- [ ] 8. Send it a follow-up message, or stop it
+- [x] 8. Send it a follow-up message, or stop it
 - [ ] 9. Start a Codex task through Runvia and see its status
 - [ ] 10. Answer Codex permission requests and questions
 - [ ] 11. Keep the Mac awake while a task is running (lid open)

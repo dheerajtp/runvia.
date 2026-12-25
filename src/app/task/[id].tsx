@@ -2,6 +2,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { EntryRow } from '@/components/EntryRow';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { FollowUp } from '@/components/FollowUp';
 import { MacPill } from '@/components/MacPill';
 import { NavLink } from '@/components/NavLink';
 import { PermissionCard } from '@/components/PermissionCard';
@@ -45,10 +46,11 @@ export default function TaskScreen() {
       {found && (found.entries.length > 0 || (!found.requests.length && !found.questions.length)) && (
         <>
           <Text accessibilityRole="header" style={[styles.heading, { color: theme.textPrimary }]}>{running ? "What it's doing" : 'What it did'}</Text>
-          {!found.entries.length && <Text style={note}>Nothing yet. Claude&apos;s messages and actions appear here.</Text>}
+          {!found.entries.length && <Text style={note}>{running ? "Nothing yet. Claude's messages and actions appear here." : 'Nothing was recorded.'}</Text>}
           {found.entries.map((entry) => <EntryRow key={entry.id} entry={entry} />)}
         </>
       )}
+      {found && <FollowUp key={found.task.id} task={found.task} messages={found.messages} offline={computer?.online === false} />}
     </ScreenFrame>
   );
 }

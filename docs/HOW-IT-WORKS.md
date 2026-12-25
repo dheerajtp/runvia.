@@ -22,7 +22,7 @@ Sign in, then run `npm run helper` and type in the code the app shows. Keep it r
 
 ## Start a task
 
-With the helper running, type a project folder (or drag it into the window), then what Claude should do. The app lists the task as working, waiting or finished; open it to read what Claude says and does (those messages are stored on Supabase). Closing the helper stops its tasks. Your own Claude Code login and settings are used. The folder's own settings and `CLAUDE.md` are used only if you answer that you trust it; when Claude asks permission, approve or deny it on the task's page (the command is stored on Supabase until answered). Claude's questions are answered on the same page (the question and your answer are stored on Supabase until Claude has them).
+With the helper running, type a project folder (or drag it into the window), then what Claude should do. The app lists the task as working, waiting or finished; open it to read what Claude says and does (those messages are stored on Supabase). Closing the helper stops its tasks. Your own Claude Code login and settings are used. The folder's own settings and `CLAUDE.md` are used only if you answer that you trust it; when Claude asks permission, approve or deny it on the task's page (the command is stored on Supabase until answered). Claude's questions are answered on the same page (the question and your answer are stored on Supabase until Claude has them). From that page you can also send a follow-up (Claude gets it when its current step ends, and it stays in the task's activity) or stop the task. Follow-ups work until the helper that started the task is closed.
 
 ## Server settings
 

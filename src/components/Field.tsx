@@ -19,6 +19,7 @@ export function Field({ label, ...input }: TextInputProps & { label: string }) {
         {...input}
         style={[
           styles.input,
+          input.multiline && styles.tall,
           { color: theme.textPrimary, backgroundColor: theme.background, borderColor: theme.border, outlineColor: theme.primary },
         ]}
       />
@@ -32,4 +33,5 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body, fontSize: 16, minHeight: 50, borderWidth: 1, borderRadius: 12,
     paddingVertical: 12, paddingHorizontal: 16, marginBottom: 16,
   },
+  tall: { minHeight: 96, textAlignVertical: 'top' },
 });

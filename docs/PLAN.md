@@ -13,3 +13,4 @@ Features are in [`FEATURES.md`](FEATURES.md).
 | 05 | [Read a task](plans/05-task-activity/00-README.md) | Claude's messages and actions on a task page. Approved. |
 | 06 | [Permission requests](plans/06-permissions/00-README.md) | Approve or deny from the task page. Approved. |
 | 07 | [Claude's questions](plans/07-questions/00-README.md) | Answer them from the task page. Approved. |
+| 08 | [Follow up and stop](plans/08-follow-up/00-README.md) | Send a task another message, or stop it. Approved. |

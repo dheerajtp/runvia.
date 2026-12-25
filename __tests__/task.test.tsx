@@ -7,6 +7,8 @@ let mockId = id;
 const mockRead = jest.fn();
 const mockAnswer = jest.fn(async () => null);
 const mockReply = jest.fn(async () => null);
+const mockSend = jest.fn(async () => null);
+const mockStop = jest.fn(async () => null);
 
 jest.mock('expo-router', () => ({ Link: () => null, useLocalSearchParams: () => ({ id: mockId }) }));
 jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: { name: 'Test Mac', online: true } }) }));
@@ -14,6 +16,8 @@ jest.mock('@/services/tasks', () => ({
   readTask: (task: string) => mockRead(task),
   answerPermission: (...args: unknown[]) => mockAnswer(...(args as [])),
   answerQuestion: (...args: unknown[]) => mockReply(...(args as [])),
+  sendMessage: (...args: unknown[]) => mockSend(...(args as [])),
+  stopTask: (...args: unknown[]) => mockStop(...(args as [])),
 }));
 
 it('shows what the task said and did', async () => {
@@ -23,6 +27,7 @@ it('shows what the task said and did', async () => {
       task: { id, title: 'Fix the tests', folder: 'api', status: 'working', updated_at: now },
       requests: [],
       questions: [],
+      messages: [],
       entries: [{ id: '1', kind: 'said', body: 'On it.', created_at: now }, { id: '2', kind: 'did', body: 'Edited a.ts', created_at: now }],
     },
   });
@@ -38,6 +43,7 @@ it('shows what is asked and sends the answer; a cut request can only be denied',
   mockRead.mockResolvedValue({
     data: {
       task: { id, title: 'Fix', folder: 'api', status: 'waiting', updated_at: new Date().toISOString() },
+      messages: [],
       entries: [],
       questions: [],
       requests: [asked('r1', 'npm test', true), asked('r2', 'very long', false)],
@@ -57,6 +63,7 @@ it('sends the choice only once every question has an answer', async () => {
   mockRead.mockResolvedValue({
     data: {
       task: { id, title: 'Fix', folder: 'api', status: 'waiting', updated_at: new Date().toISOString() },
+      messages: [],
       entries: [],
       requests: [],
       questions: [{
@@ -78,6 +85,40 @@ it('sends the choice only once every question has an answer', async () => {
   await fireEvent.press(screen.getByText('Send answer'));
   expect(mockReply).toHaveBeenCalledWith('q1', [{ picked: [0], other: '' }, { picked: [1], other: 'and c' }]);
   await view.unmount();
+});
+
+const detail = (status: string, can_follow_up: boolean) => ({
+  data: {
+    task: { id, title: 'Fix', folder: 'api', status, can_follow_up, stop_requested: false, updated_at: new Date().toISOString() },
+    entries: [],
+    requests: [],
+    questions: [],
+    messages: [{ id: 'm1', body: 'Also the docs' }],
+  },
+});
+
+it('sends a follow-up, and stops only after confirming', async () => {
+  mockRead.mockResolvedValue(detail('working', true));
+  const view = await render(<TaskScreen />);
+  expect(await screen.findByText('Also the docs')).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Send a follow-up'), ' Then commit ');
+  await fireEvent.press(screen.getByText('Send message'));
+  expect(mockSend).toHaveBeenCalledWith(id, 'Then commit');
+  await fireEvent.press(screen.getByText('Stop task'));
+  expect(mockStop).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getAllByText('Stop task')[1]);
+  expect(mockStop).toHaveBeenCalledWith(id);
+  await view.unmount();
+});
+
+it('explains why a task takes no more messages', async () => {
+  for (const [status, can, note] of [['finished', false, /helper was restarted/], ['stopped', true, /was stopped/]] as const) {
+    mockRead.mockResolvedValue(detail(status, can));
+    const view = await render(<TaskScreen />);
+    expect(await screen.findByText(note)).toBeOnTheScreen();
+    expect(screen.queryByText('Send message')).toBeNull();
+    await view.unmount();
+  }
 });
 
 it('says a task is gone, and never asks the server about a broken address', async () => {
