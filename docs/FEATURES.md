@@ -17,7 +17,10 @@
 
 ## Version 2 (next)
 
-- Start tasks from the phone or web and pick the project
+- [ ] 13. See long requests and questions in full, then approve, deny or answer
+- [ ] 14. Keep the Mac awake while the helper runs and the charger is connected
+- [ ] 15. Start a task from the phone or web: pick a project in the main folder, then Claude or Codex
+- [ ] 16. Create a brand new project in the main folder from the phone or web
 - Review the code changes
 
 ## Later
