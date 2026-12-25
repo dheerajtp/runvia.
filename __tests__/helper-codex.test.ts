@@ -90,7 +90,7 @@ it('runs a task in a limited folder and continues it for a follow-up', async () 
 });
 
 const ask = (method: string, params: object) => ({ id: 0, method, params: { threadId: 'th', ...params } });
-const command = ask('item/commandExecution/requestApproval', { kind: 'command', command: 'touch ~/x', cwd: tmpdir() });
+const command = ask('item/commandExecution/requestApproval', { kind: 'command', command: 'touch ~/x', cwd: realpathSync(tmpdir()) });
 const reply = (got: Message[]) => got.find((m) => m.id === 0 && !m.method) as any;
 /** Sends one request, then ends the turn once Runvia has replied. */
 async function request(message: object, answer: unknown, before?: object) {
@@ -163,9 +163,17 @@ it('grants the path it showed, and refuses a command whose extra access goes thr
   const permissions = { network: null, fileSystem: { read: null, write: [link] } };
   const got = await request(ask('item/permissions/requestApproval', { permissions, reason: null }), 'allow');
   expect(got.reply.result).toEqual({ permissions: { fileSystem: { read: null, write: [realpathSync('/etc')] } }, scope: 'turn' });
-  const run = await request(ask('item/commandExecution/requestApproval', { kind: 'command', command: 'ls', cwd: tmpdir(), additionalPermissions: permissions }), 'allow');
+  const run = await request(ask('item/commandExecution/requestApproval', { kind: 'command', command: 'ls', cwd: dir, additionalPermissions: permissions }), 'allow');
   expect(run.reply.result).toEqual({ decision: 'decline' });
   expect(run.asked).toEqual([]);
+  const inLink = await request(ask('item/commandExecution/requestApproval', { kind: 'command', command: 'ls', cwd: link }), 'allow');
+  expect(inLink.reply.result).toEqual({ decision: 'decline' });
+  // A path that does not say where it leads is never granted.
+  for (const fileSystem of [{ write: ['link'] }, { entries: [{ path: { type: 'special', value: { kind: 'project_roots', subpath: 'link' } }, access: 'write' }] }, { entries: [{ path: { type: 'glob_pattern', pattern: '**' }, access: 'write' }] }]) {
+    const hidden = await request(ask('item/permissions/requestApproval', { permissions: { fileSystem }, reason: null }), 'allow');
+    expect(hidden.reply.result).toEqual({ permissions: {}, scope: 'turn' });
+    expect(hidden.asked).toEqual([]);
+  }
   rmSync(dir, { recursive: true });
 });
 

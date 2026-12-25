@@ -9,7 +9,7 @@
 ## Behaviour
 - An approval covers one request: never "for this session", never a saved rule. Extra permissions last for that turn.
 - What cannot be shown in full, or a file change or command that cannot be identified, can only be denied.
-- An MCP card must match a tool call Codex reported, and shows that call. Extra permissions are granted as the card shows them; a command whose extra access goes through a link is declined.
+- An MCP card must match a tool call Codex reported, and shows that call. Extra permissions are granted as the card shows them; a command whose working folder or extra access goes through a link is declined, as is any file path that is not a full one.
 - Secret questions are not sent to Supabase.
 - Forms and links from MCP servers, and unknown request types, are refused.
 - Codex carries on while a question is open. The answer goes into the running turn, or starts a new one if it has ended.

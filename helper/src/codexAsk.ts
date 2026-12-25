@@ -16,6 +16,17 @@ const log = (host: Host, body: string) => host.send({ kind: 'did', body });
 /** Every full path in a request, as it truly resolves. */
 const resolved = (value: unknown) => JSON.stringify(value, (_key, v) => (typeof v === 'string' && isAbsolute(v) ? real(v) : v), 2);
 
+/** True when resolving changes nothing, so what Codex was sent is where it leads. */
+const asSent = (value: unknown) => resolved(value) === JSON.stringify(value, null, 2);
+/** True when every file path asked for is a full one, or one of Codex's own named places. */
+function plain(permissions: any) {
+  const { read, write, entries } = permissions.fileSystem ?? {};
+  const named = ['root', 'minimal', 'tmpdir', 'slash_tmp', 'project_roots'];
+  const others = (entries ?? []).map(({ path }: any) =>
+    path.type === 'path' ? path.path : path.type === 'special' && named.includes(path.value.kind) && !path.value.subpath ? '/' : '');
+  return [...(read ?? []), ...(write ?? []), ...others].every((path) => typeof path === 'string' && isAbsolute(path));
+}
+
 /** One card with Approve once and Deny. True only for the owner's own approval of exactly what was shown. */
 async function approved({ host, signal }: Context, look: () => { title: string; detail: string }) {
   const read = () => {
@@ -65,7 +76,7 @@ export async function answerCodex(context: Context, method: string, params: any,
   if (method === 'item/commandExecution/requestApproval') {
     const { kind, command, cwd, reason, networkApprovalContext: network, additionalPermissions: more } = params;
     // Codex gets the paths as it sent them, so a link among them could be repointed after the owner looked.
-    if ((!command && !network) || (more && resolved(more) !== JSON.stringify(more, null, 2))) return { result: { decision: 'decline' } };
+    if ((!command && !network) || (cwd && !asSent(cwd)) || (more && !(plain(more) && asSent(more)))) return { result: { decision: 'decline' } };
     return decided(() => ({
       title: network ? 'Allow network access?' : kind === 'writeStdin' ? 'Type this into a running command?' : "Run this command outside Codex's limits?",
       detail: [
@@ -92,7 +103,7 @@ export async function answerCodex(context: Context, method: string, params: any,
   if (method === 'item/permissions/requestApproval') {
     const { permissions, reason } = params;
     let shown: object = {}; // what is granted: the paths as the card shows them, not as Codex sent them
-    const allowed = await approved(context, () => {
+    const allowed = plain(permissions) && await approved(context, () => {
       shown = JSON.parse(resolved(permissions));
       return { title: 'Give Codex more access for this turn?', detail: `${JSON.stringify(shown, null, 2)}${reason ? `\n\nCodex says: ${reason}` : ''}` };
     });
