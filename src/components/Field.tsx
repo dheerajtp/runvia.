@@ -1,0 +1,33 @@
+import { StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+
+import { fonts } from '@/theme/fonts';
+import { useTheme } from '@/theme/useTheme';
+
+export function Field({ label, ...input }: TextInputProps & { label: string }) {
+  const theme = useTheme();
+  return (
+    <View>
+      <Text style={[styles.label, { color: theme.textPrimary }]}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        autoCapitalize="none"
+        autoCorrect={false}
+        submitBehavior="submit"
+        placeholderTextColor={theme.textSecondary}
+        {...input}
+        style={[
+          styles.input,
+          { color: theme.textPrimary, backgroundColor: theme.background, borderColor: theme.border, outlineColor: theme.primary },
+        ]}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { fontFamily: fonts.strong, fontSize: 14, lineHeight: 21, marginBottom: 6 },
+  input: {
+    fontFamily: fonts.body, fontSize: 16, minHeight: 50, borderWidth: 1, borderRadius: 12,
+    paddingVertical: 12, paddingHorizontal: 16, marginBottom: 16,
+  },
+});

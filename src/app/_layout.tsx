@@ -1,13 +1,34 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
 
 import '@/config';
+import { useSession } from '@/hooks/useSession';
+import { fontFiles } from '@/theme/fonts';
+import { useTheme } from '@/theme/useTheme';
 
 export default function Layout() {
+  const theme = useTheme();
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
+  const { loading, signedIn } = useSession();
+  const background = { flex: 1, backgroundColor: theme.background };
+
+  // A font that fails to load must not block the app.
+  if (loading || (!fontsLoaded && !fontError)) return <View style={background} />;
+
   return (
     <>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: background }}>
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="index" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="sign-in" />
+          <Stack.Screen name="forgot-password" />
+        </Stack.Protected>
+      </Stack>
     </>
   );
 }
