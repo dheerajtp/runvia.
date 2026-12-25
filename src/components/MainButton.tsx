@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, type PressableStateCallbackType, StyleSheet, Text } from 'react-native';
 
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
@@ -15,10 +15,11 @@ export function MainButton({ title, busy, onPress, quiet }: Props) {
       aria-disabled={busy}
       disabled={busy}
       onPress={onPress}
-      style={[
+      // `hovered` is set on web only, and React Native's types leave it out.
+      style={({ hovered }: PressableStateCallbackType & { hovered?: boolean }) => [
         styles.button,
         { borderColor: quiet ? theme.border : theme.primary, outlineColor: theme.primary, outlineOffset: 2 },
-        !quiet && { backgroundColor: theme.primary },
+        !quiet && { backgroundColor: hovered && !busy ? theme.primaryHover : theme.primary },
         busy && styles.busy,
       ]}>
       <Text style={[styles.title, { color: quiet ? theme.textPrimary : theme.onPrimary }]}>{title}</Text>

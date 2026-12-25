@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { config } from '@/config';
 import { useSubmit } from '@/hooks/useSubmit';
-import { resetPassword, sendResetCode } from '@/services/auth';
+import { abandonReset, resetPassword, sendResetCode } from '@/services/auth';
 import { checkCodePresent, checkEmail, checkNewPassword } from '@/validation/auth';
 
 // Says "if", so it never reveals whether the account exists.
@@ -15,6 +15,9 @@ export function useForgotPassword() {
   const [password, setPassword] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const { busy, error, run } = useSubmit();
+
+  // Tells the service when this screen goes away, by any route. `?.` because test stand-ins for the service leave it out.
+  useEffect(() => () => abandonReset?.(), []);
 
   // Also used to resend: the step is then already 'code'.
   function sendCode() {

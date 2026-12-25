@@ -7,11 +7,13 @@ import { MainButton } from '@/components/MainButton';
 import { NavLink } from '@/components/NavLink';
 import { ScreenFrame } from '@/components/ScreenFrame';
 import { TextButton } from '@/components/TextButton';
+import { useAnnounce } from '@/components/useAnnounce';
 import { useForgotPassword } from '@/hooks/useForgotPassword';
 
 export default function ForgotPassword() {
   const form = useForgotPassword();
   const onCodeStep = form.step === 'code';
+  useAnnounce(form.notice);
   return (
     <ScreenFrame
       title={onCodeStep ? 'Set a new password' : 'Forgot password'}
@@ -67,7 +69,7 @@ export default function ForgotPassword() {
         )}
       </Card>
       <View style={styles.links}>
-        <NavLink href="/sign-in" dismissTo>
+        <NavLink href="/sign-in" dismissTo busy={form.busy}>
           Back to sign in
         </NavLink>
         {onCodeStep && <TextButton title="Resend code" busy={form.busy} onPress={form.resend} />}

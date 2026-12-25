@@ -69,7 +69,16 @@ export function sendResetCode(email: string) {
   });
 }
 
+// Counts the times the reset screen was left.
+let resetsLeft = 0;
+
+/** A reset still running when its screen is left must not sign in afterwards. */
+export function abandonReset() {
+  resetsLeft += 1;
+}
+
 export function resetPassword(email: string, code: string, password: string) {
+  const leftBefore = resetsLeft;
   return neverThrow(async () => {
     const address = email.trim();
     // The code works once, so a retry after a refused password uses the session it already opened.
@@ -83,6 +92,7 @@ export function resetPassword(email: string, code: string, password: string) {
 
     // The password is saved from here on, so no later problem may read as a failed reset.
     await neverThrow(async () => toMessage((await resetClient.auth.signOut({ scope: 'local' })).error));
+    if (resetsLeft !== leftBefore) return null;
     return (await signIn(address, password)) && 'Your password was changed, but we could not sign you in. Go to sign in and use your new password.';
   });
 }

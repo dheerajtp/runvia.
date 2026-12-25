@@ -13,6 +13,8 @@ export function Field({ label, ...input }: TextInputProps & { label: string }) {
         autoCapitalize="none"
         autoCorrect={false}
         submitBehavior="submit"
+        // react-native-web ignores submitBehavior and would drop focus on Enter.
+        blurOnSubmit={false}
         placeholderTextColor={theme.textSecondary}
         {...input}
         style={[

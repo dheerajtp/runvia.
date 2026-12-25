@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import ForgotPassword from '@/app/forgot-password';
 import Home from '@/app/index';
@@ -95,4 +96,18 @@ it('shows the account and signs out', async () => {
   expect(screen.getByText('a@example.com')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
   expect(signOut).toHaveBeenCalled();
+});
+
+it('keeps the person on the screen while a reset is being saved', async () => {
+  resetForm({ step: 'code', busy: true });
+  await render(<ForgotPassword />);
+  expect(screen.getByText('Back to sign in')).toBeDisabled();
+});
+
+it('announces that a code was sent, and keeps focus on Enter', async () => {
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  resetForm({ step: 'code', notice: 'If an account uses that email, we sent it a code.' });
+  await render(<ForgotPassword />);
+  expect(announce).toHaveBeenCalledWith('If an account uses that email, we sent it a code.');
+  expect(screen.getByLabelText('New password').props.blurOnSubmit).toBe(false);
 });
