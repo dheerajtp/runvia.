@@ -12,7 +12,8 @@ export function AccountCard({ email, busy, error, onSignOut }: Props) {
   const theme = useTheme();
   return (
     <Card>
-      <Text style={[styles.email, { color: theme.textPrimary }]}>{email}</Text>
+      <Text style={[styles.title, { color: theme.textPrimary }]}>Account</Text>
+      <Text style={[styles.email, { color: theme.textSecondary }]}>{email}</Text>
       <ErrorMessage message={error} />
       <MainButton quiet title="Sign out" busy={busy} onPress={onSignOut} />
     </Card>
@@ -20,5 +21,6 @@ export function AccountCard({ email, busy, error, onSignOut }: Props) {
 }
 
 const styles = StyleSheet.create({
-  email: { fontFamily: fonts.strong, fontSize: 16, lineHeight: 24, marginBottom: 16 },
+  title: { fontFamily: fonts.heading, fontSize: 22, marginBottom: 4 },
+  email: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, marginBottom: 24 },
 });

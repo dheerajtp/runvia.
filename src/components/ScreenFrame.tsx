@@ -22,7 +22,7 @@ export function ScreenFrame({ title, line, showBrand = true, busy, children }: P
             </View>
             <View style={styles.main}>
               <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
-              <Text accessibilityLiveRegion="polite" style={[styles.line, { color: theme.textSecondary }]}>{line}</Text>
+              {!!line && <Text accessibilityLiveRegion="polite" style={[styles.line, { color: theme.textSecondary }]}>{line}</Text>}
               {children}
             </View>
           </View>

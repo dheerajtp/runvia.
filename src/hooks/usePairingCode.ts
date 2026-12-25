@@ -11,6 +11,7 @@ export function usePairingCode(wanted: boolean) {
 
   function renew() {
     void run(async () => {
+      setMade(null); // a new request cancels the old code on the server
       const result = await createPairingCode();
       if ('message' in result) return result.message;
       setMade(result);

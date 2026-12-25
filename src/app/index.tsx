@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AccountCard } from '@/components/AccountCard';
 import { ComputerStatus } from '@/components/ComputerStatus';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { MacPill } from '@/components/MacPill';
 import { MainButton } from '@/components/MainButton';
 import { PairingCodeCard } from '@/components/PairingCodeCard';
 import { ScreenFrame } from '@/components/ScreenFrame';
@@ -13,7 +14,7 @@ import { usePairingCode } from '@/hooks/usePairingCode';
 export default function Home() {
   const account = useAccount();
   const computer = useComputer();
-  const unpaired = computer.name === null;
+  const unpaired = computer.computer === null;
   const pairing = usePairingCode(unpaired);
   return (
     <ScreenFrame
@@ -25,18 +26,24 @@ export default function Home() {
       {unpaired && (
         <>
           <PairingCodeCard code={pairing.code} minutes={pairing.minutes} expired={pairing.expired} />
-          <ComputerStatus name={null} />
+          <View style={styles.waiting}>
+            <ComputerStatus label="Waiting for your Mac" tone="warning" />
+          </View>
           <View style={styles.renew}>
             <MainButton quiet title="Get a new code" busy={pairing.busy} onPress={pairing.renew} />
           </View>
         </>
       )}
-      {!!computer.name && <ComputerStatus name={computer.name} />}
-      <AccountCard email={account.email} busy={account.busy} error={account.error} onSignOut={account.signOut} />
+      {computer.computer && <MacPill computer={computer.computer} />}
+      {/* With a Mac connected, the account lives on "Your Mac". */}
+      {!computer.computer && !computer.loading && (
+        <AccountCard email={account.email} busy={account.busy} error={account.error} onSignOut={account.signOut} />
+      )}
     </ScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
+  waiting: { alignItems: 'center', marginBottom: 16 },
   renew: { marginBottom: 16 },
 });

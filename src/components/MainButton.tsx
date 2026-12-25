@@ -3,10 +3,10 @@ import { Pressable, type PressableStateCallbackType, StyleSheet, Text } from 're
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 
-type Props = { title: string; busy: boolean; onPress: () => void; quiet?: boolean };
+type Props = { title: string; busy: boolean; onPress: () => void; quiet?: boolean; danger?: boolean };
 
-/** quiet: outlined instead of filled. */
-export function MainButton({ title, busy, onPress, quiet }: Props) {
+/** quiet: outlined instead of filled. danger: red, for what cannot be undone. */
+export function MainButton({ title, busy, onPress, quiet, danger }: Props) {
   const theme = useTheme();
   return (
     <Pressable
@@ -18,11 +18,11 @@ export function MainButton({ title, busy, onPress, quiet }: Props) {
       // `hovered` is set on web only, and React Native's types leave it out.
       style={({ hovered }: PressableStateCallbackType & { hovered?: boolean }) => [
         styles.button,
-        { borderColor: quiet && (!hovered || busy) ? theme.border : theme.primary, outlineColor: theme.primary, outlineOffset: 2 },
-        !quiet && { backgroundColor: hovered && !busy ? theme.primaryHover : theme.primary },
+        { borderColor: quiet && (!hovered || busy) ? theme.border : danger ? theme.error : theme.primary, outlineColor: theme.primary, outlineOffset: 2 },
+        !quiet && { backgroundColor: danger ? theme.error : hovered && !busy ? theme.primaryHover : theme.primary },
         busy && styles.busy,
       ]}>
-      <Text style={[styles.title, { color: quiet ? theme.textPrimary : theme.onPrimary }]}>{title}</Text>
+      <Text style={[styles.title, { color: quiet ? (danger ? theme.error : theme.textPrimary) : theme.onPrimary }]}>{title}</Text>
     </Pressable>
   );
 }

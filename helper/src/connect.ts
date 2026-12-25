@@ -29,6 +29,7 @@ export async function connect(client: SupabaseClient, computerName: string, { as
       continue;
     }
     // Shows whose account it is, so a code sent by a stranger is noticed.
+    say('Only continue if this code is on your own screen. The email below is not verified.');
     const answer = await ask(`Connect this Mac to ${owner.data}? Anyone signed in to that account will be able to control this Mac. (y/n) `);
     if (answer.trim().toLowerCase() !== 'y') {
       say('Not connected.');

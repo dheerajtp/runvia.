@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { connect } from '../helper/src/connect';
 import { sessionFile } from '../helper/src/sessionFile';
+import { stayOnline } from '../helper/src/stayOnline';
 
 function fakeClient({ paired = false, sessionError = false } = {}) {
   const rpc = jest.fn(async (name: string, args: { entered: string }) => ({
@@ -31,7 +32,11 @@ it('connects only after a good code and a yes', async () => {
   await connect(client, 'Mac', user);
 
   expect(rpc.mock.calls.filter(([name]) => name === 'claim_pairing_code')).toHaveLength(1);
-  expect(user.said).toEqual([expect.stringContaining('wrong or has expired'), 'Not connected.', expect.stringContaining('Connected.')]);
+  expect(user.said.filter((line) => !line.startsWith('Only continue'))).toEqual([
+    expect.stringContaining('wrong or has expired'),
+    'Not connected.',
+    expect.stringContaining('Connected.'),
+  ]);
 });
 
 it('asks for nothing when already connected', async () => {
@@ -54,4 +59,16 @@ it('saves the sign-in where only this user can read it', () => {
   expect(statSync(path).mode & 0o777).toBe(0o600);
   store.removeItem('k');
   expect(store.getItem('k')).toBeNull();
+});
+
+it('keeps reporting through a lost connection and stops once disconnected', async () => {
+  const answers = [{ data: 30, error: null }, { data: null, error: {} }, { data: 30, error: null }, { data: null, error: null }];
+  const client = { rpc: async () => answers.shift() } as never;
+  const said: string[] = [];
+  const waits: number[] = [];
+
+  await stayOnline(client, (line) => said.push(line), async (seconds) => waits.push(seconds));
+
+  expect(waits).toEqual([30, 30, 30]);
+  expect(said).toEqual(['Lost the connection. Still trying.', 'Connected again.']);
 });

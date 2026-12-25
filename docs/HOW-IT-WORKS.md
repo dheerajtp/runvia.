@@ -18,7 +18,7 @@ The app (phone and web) and the helper program (on your Mac) talk through Supaba
 
 ## Connect a Mac
 
-Sign in, then run `npm run helper` and type in the code the app shows. The helper keeps its own sign-in in `~/.runvia/session.json`; delete that file to start over.
+Sign in, then run `npm run helper` and type in the code the app shows. Keep it running: the app shows the Mac as offline 90 seconds after it stops. The helper keeps its own sign-in in `~/.runvia/session.json`; delete that file to start over.
 
 ## Server settings
 

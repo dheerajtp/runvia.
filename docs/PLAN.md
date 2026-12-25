@@ -8,3 +8,4 @@ Features are in [`FEATURES.md`](FEATURES.md).
 | --- | --- | --- |
 | 01 | [Accounts and sign in](plans/01-sign-in/00-README.md) | Create account, sign in, sign out, reset password. Approved. |
 | 02 | [Connect your Mac](plans/02-connect-mac/00-README.md) | Pair the helper with a short code. Approved. |
+| 03 | [Mac status and disconnect](plans/03-mac-status/00-README.md) | Online or offline, and disconnect. Approved. |

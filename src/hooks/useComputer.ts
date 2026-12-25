@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 
-import { readComputer } from '@/services/computer';
+import { readComputer, type Computer } from '@/services/computer';
 
 const checkEveryMs = 3000;
 
-/** The connected Mac: name is undefined while unknown and null when there is none. */
+/** The connected Mac: undefined while unknown and null when there is none. */
 export function useComputer() {
-  const [name, setName] = useState<string | null>();
+  const [computer, setComputer] = useState<Computer | null>();
   const [error, setError] = useState<string | null>(null);
 
-  // Follows the server: the helper connects the Mac from outside the app, so ask until one shows up.
+  // Follows the server: the helper changes the Mac from outside the app, so keep asking.
   useEffect(() => {
     let left = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -19,8 +19,7 @@ export function useComputer() {
       if ('message' in result) setError(result.message);
       else {
         setError(null);
-        setName(result.name);
-        if (result.name !== null) return;
+        setComputer(result.computer);
       }
       timer = setTimeout(look, checkEveryMs);
     }
@@ -31,5 +30,5 @@ export function useComputer() {
     };
   }, []);
 
-  return { name, error, loading: name === undefined && !error };
+  return { computer, error, loading: computer === undefined && !error };
 }
