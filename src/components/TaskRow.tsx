@@ -2,14 +2,17 @@ import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { TaskRowData } from '@/hooks/useTasks';
+import { toolNames } from '@/utils/toolNames';
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 
 const notes = { waiting: 'Claude is waiting for you. Open the task to see what it needs.', working: '', finished: '', stopped: 'Stopped' };
+const codexWaiting = 'Codex wants approval, which Runvia cannot give yet.';
 
 export function TaskRow({ task }: { task: TaskRowData }) {
   const theme = useTheme();
   const waiting = task.status === 'waiting';
+  const line = waiting && task.tool === 'codex' ? codexWaiting : notes[task.status];
   return (
     <Link href={{ pathname: '/task/[id]', params: { id: task.id } }} asChild>
       <Pressable
@@ -20,9 +23,9 @@ export function TaskRow({ task }: { task: TaskRowData }) {
           {task.status === 'finished' && <Text aria-hidden style={{ color: theme.success }}>✓ </Text>}
           {task.title}
         </Text>
-        {!!notes[task.status] && <Text style={[styles.text, { color: theme.textSecondary }]}>{notes[task.status]}</Text>}
+        {!!line && <Text style={[styles.text, { color: theme.textSecondary }]}>{line}</Text>}
         <View style={styles.meta}>
-          <Text style={[styles.text, styles.where, { color: theme.textSecondary }]}>Claude Code · {task.folder}</Text>
+          <Text style={[styles.text, styles.where, { color: theme.textSecondary }]}>{toolNames[task.tool]} · {task.folder}</Text>
           <Text style={[styles.text, { color: theme.textSecondary }]}>{task.age}</Text>
         </View>
       </Pressable>

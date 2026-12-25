@@ -12,6 +12,7 @@ import { useComputer } from '@/hooks/useComputer';
 import { useTask } from '@/hooks/useTask';
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
+import { toolNames } from '@/utils/toolNames';
 
 export default function TaskScreen() {
   const theme = useTheme();
@@ -20,11 +21,12 @@ export default function TaskScreen() {
   const task = found?.task;
   const note = [styles.note, { color: theme.textSecondary }];
   const running = task?.status === 'working' || task?.status === 'waiting';
+  const agent = task?.tool === 'codex' ? 'Codex' : 'Claude';
   return (
     <ScreenFrame title={task?.title ?? 'Task'} line={
         task && (
           <>
-            Claude Code · {task.folder} ·{' '}
+            {toolNames[task.tool]} · {task.folder} ·{' '}
             <Text style={task.status === 'waiting' && { color: theme.warning }}>
               {task.status === 'waiting' && <Text aria-hidden>● </Text>}
               {task.statusName}
@@ -41,12 +43,15 @@ export default function TaskScreen() {
       <ErrorMessage message={error} />
       {found === null && <Text style={note}>This task is no longer here.</Text>}
       {running && computer?.online === false && <Text style={note}>Your Mac is offline, so this may be out of date.</Text>}
+      {task?.tool === 'codex' && task.status === 'waiting' && (
+        <Text style={note}>Codex wants to do something outside what it may do on its own. Runvia cannot approve that yet. Stop the task below to end it.</Text>
+      )}
       {found?.requests.map((request) => <PermissionCard key={request.id} request={request} offline={computer?.online === false} />)}
       {found?.questions.map((request) => <QuestionCard key={request.id} request={request} offline={computer?.online === false} />)}
       {found && (found.entries.length > 0 || (!found.requests.length && !found.questions.length)) && (
         <>
           <Text accessibilityRole="header" style={[styles.heading, { color: theme.textPrimary }]}>{running ? "What it's doing" : 'What it did'}</Text>
-          {!found.entries.length && <Text style={note}>{running ? "Nothing yet. Claude's messages and actions appear here." : 'Nothing was recorded.'}</Text>}
+          {!found.entries.length && <Text style={note}>{running ? `Nothing yet. ${agent}'s messages and actions appear here.` : 'Nothing was recorded.'}</Text>}
           {found.entries.map((entry) => <EntryRow key={entry.id} entry={entry} />)}
         </>
       )}

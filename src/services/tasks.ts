@@ -1,8 +1,9 @@
 import { supabase } from '@/lib/supabase';
+import type { toolNames } from '@/utils/toolNames';
 
 const failed = 'Could not load your tasks. Check your connection.';
 
-export type Task = { id: string; title: string; folder: string; status: 'working' | 'waiting' | 'finished' | 'stopped'; updated_at: string };
+export type Task = { id: string; title: string; folder: string; tool: keyof typeof toolNames; status: 'working' | 'waiting' | 'finished' | 'stopped'; updated_at: string };
 
 export async function readTasks(): Promise<{ data: Task[] } | { message: string }> {
   try {
@@ -73,7 +74,7 @@ export async function readTask(id: string): Promise<{ data: { task: TaskDetail; 
   const broken = 'Could not load this task. Check your connection.';
   try {
     const [task, entries, requests, questions, messages] = await Promise.all([
-      supabase.from('tasks').select('id, title, folder, status, updated_at, can_follow_up, stop_requested').eq('id', id).maybeSingle(),
+      supabase.from('tasks').select('id, title, folder, tool, status, updated_at, can_follow_up, stop_requested').eq('id', id).maybeSingle(),
       supabase.rpc('my_task_entries', { task: id }),
       supabase.rpc('my_permission_requests', { task: id }),
       supabase.rpc('my_questions', { task: id }),

@@ -173,7 +173,7 @@ it('shows where a link really leads', () => {
 });
 
 it('starts a task only for a folder that exists', async () => {
-  const answers = ['/no/such/folder', tmpdir(), '', 'Fix it'];
+  const answers = ['/no/such/folder', tmpdir(), 'gemini', 'Claude', '', 'Fix it'];
   const start = jest.fn();
   const ask = async () => {
     const next = answers.shift();
@@ -184,7 +184,7 @@ it('starts a task only for a folder that exists', async () => {
   await askTasks({ ask, say: () => {} }, start);
 
   expect(start).toHaveBeenCalledTimes(1);
-  expect(start).toHaveBeenCalledWith(expect.objectContaining({ prompt: 'Fix it', trusted: false }));
+  expect(start).toHaveBeenCalledWith(expect.objectContaining({ prompt: 'Fix it', trusted: false, tool: 'claude' }));
 });
 
 it('loads a folder\'s own settings only when it is trusted', async () => {

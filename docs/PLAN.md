@@ -14,3 +14,4 @@ Features are in [`FEATURES.md`](FEATURES.md).
 | 06 | [Permission requests](plans/06-permissions/00-README.md) | Approve or deny from the task page. Approved. |
 | 07 | [Claude's questions](plans/07-questions/00-README.md) | Answer them from the task page. Approved. |
 | 08 | [Follow up and stop](plans/08-follow-up/00-README.md) | Send a task another message, or stop it. Approved. |
+| 09 | [Start a Codex task](plans/09-codex-task/00-README.md) | Start on the Mac, see status, follow up and stop. Approved. |

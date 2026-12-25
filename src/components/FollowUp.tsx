@@ -8,6 +8,7 @@ import { useFollowUp } from '@/hooks/useFollowUp';
 import type { TaskDetail, WaitingMessage } from '@/services/tasks';
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
+import { toolNames } from '@/utils/toolNames';
 
 /** Telling a task what to do next, or stopping it. `offline`: the Mac cannot collect either. */
 export function FollowUp({ task, messages, offline }: { task: TaskDetail; messages: WaitingMessage[]; offline: boolean }) {
@@ -20,11 +21,11 @@ export function FollowUp({ task, messages, offline }: { task: TaskDetail; messag
         <View key={message.id} style={[styles.waiting, { backgroundColor: theme.surfaceElevated }]}>
           <Text style={[styles.who, { color: theme.textSecondary }]}>You</Text>
           <Text selectable style={[styles.body, { color: theme.textPrimary }]}>{message.body}</Text>
-          <Text style={note}>Queued. Claude gets it after this step.</Text>
+          <Text style={note}>Queued. {task.tool === 'codex' ? 'Codex' : 'Claude'} gets it after this step.</Text>
         </View>
       ))}
       {canSend && (
-        <Field label="Send a follow-up" placeholder="Tell Claude Code what to do next" value={text} onChangeText={setText}
+        <Field label="Send a follow-up" placeholder={`Tell ${toolNames[task.tool]} what to do next`} value={text} onChangeText={setText}
           multiline numberOfLines={3} autoCapitalize="sentences" autoCorrect submitBehavior="newline" blurOnSubmit={false} />
       )}
       {closed && <Text style={note}>{closed}</Text>}
@@ -36,7 +37,7 @@ export function FollowUp({ task, messages, offline }: { task: TaskDetail; messag
       {stopping && <Text accessibilityLiveRegion="polite" style={note}>Stopping…</Text>}
       <ErrorMessage message={error} />
       <ConfirmDialog visible={asking && running} title="Stop this task?" action="Stop task"
-        line="Claude Code will stop working on it. Changes already made to your files stay as they are." onCancel={cancel} onConfirm={stop} />
+        line={`${toolNames[task.tool]} will stop working on it. Changes already made to your files stay as they are.`} onCancel={cancel} onConfirm={stop} />
     </View>
   );
 }

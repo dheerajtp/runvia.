@@ -24,7 +24,7 @@ it('shows what the task said and did', async () => {
   const now = new Date().toISOString();
   mockRead.mockResolvedValue({
     data: {
-      task: { id, title: 'Fix the tests', folder: 'api', status: 'working', updated_at: now },
+      task: { id, title: 'Fix the tests', folder: 'api', tool: 'claude', status: 'working', updated_at: now },
       requests: [],
       questions: [],
       messages: [],
@@ -42,7 +42,7 @@ it('shows what is asked and sends the answer; a cut request can only be denied',
   const asked = (id: string, detail: string, whole: boolean) => ({ id, title: 'Run this command?', detail, whole, answered: false });
   mockRead.mockResolvedValue({
     data: {
-      task: { id, title: 'Fix', folder: 'api', status: 'waiting', updated_at: new Date().toISOString() },
+      task: { id, title: 'Fix', folder: 'api', tool: 'claude', status: 'waiting', updated_at: new Date().toISOString() },
       messages: [],
       entries: [],
       questions: [],
@@ -62,7 +62,7 @@ it('sends the choice only once every question has an answer', async () => {
   const option = (label: string) => ({ label, description: '' });
   mockRead.mockResolvedValue({
     data: {
-      task: { id, title: 'Fix', folder: 'api', status: 'waiting', updated_at: new Date().toISOString() },
+      task: { id, title: 'Fix', folder: 'api', tool: 'claude', status: 'waiting', updated_at: new Date().toISOString() },
       messages: [],
       entries: [],
       requests: [],
@@ -89,7 +89,7 @@ it('sends the choice only once every question has an answer', async () => {
 
 const detail = (status: string, can_follow_up: boolean) => ({
   data: {
-    task: { id, title: 'Fix', folder: 'api', status, can_follow_up, stop_requested: false, updated_at: new Date().toISOString() },
+    task: { id, title: 'Fix', folder: 'api', tool: 'claude', status, can_follow_up, stop_requested: false, updated_at: new Date().toISOString() },
     entries: [],
     requests: [],
     questions: [],
@@ -119,6 +119,22 @@ it('explains why a task takes no more messages', async () => {
     expect(screen.queryByText('Send message')).toBeNull();
     await view.unmount();
   }
+});
+
+it('names Codex, and says why a waiting Codex task cannot be approved', async () => {
+  const codex = detail('waiting', true);
+  codex.data.task.tool = 'codex';
+  mockRead.mockResolvedValue(codex);
+  const view = await render(<TaskScreen />);
+  expect(await screen.findByText(/Runvia cannot approve that yet/)).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Send a follow-up')).toBeNull();
+  expect(screen.getByText('Stop task')).toBeOnTheScreen();
+  expect(screen.queryByText(/Claude/)).toBeNull();
+  await view.unmount();
+  codex.data.task.status = 'working';
+  const working = await render(<TaskScreen />);
+  expect(await screen.findByLabelText('Send a follow-up')).toHaveProp('placeholder', 'Tell Codex what to do next');
+  await working.unmount();
 });
 
 it('says a task is gone, and never asks the server about a broken address', async () => {
