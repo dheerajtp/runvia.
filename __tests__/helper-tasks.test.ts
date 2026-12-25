@@ -1,6 +1,7 @@
 import { tmpdir } from 'node:os';
 
 import { askTasks } from '../helper/src/askTasks';
+import { entryReader } from '../helper/src/entries';
 import { runTask, type Claude } from '../helper/src/runTask';
 
 function run(claude: Claude, trusted = false) {
@@ -63,4 +64,44 @@ it('loads a folder\'s own settings only when it is trusted', async () => {
     await run(async function* ({ options }) { seen(options.settingSources); yield result('success'); }, trusted).done;
     expect(seen).toHaveBeenCalledWith(sources);
   }
+});
+
+const says = (type: string, content: unknown[], parent: string | null = null) => ({ type, parent_tool_use_id: parent, message: { content } }) as never;
+
+it('sends messages and finished actions, never commands, output or subagent chatter', async () => {
+  const read = entryReader();
+  const messages = [
+    says('assistant', [{ type: 'thinking', thinking: 'hmm' }, { type: 'text', text: 'On it.' }]),
+    says('assistant', [{ type: 'tool_use', id: '1', name: 'Edit', input: { file_path: '/secret/dir/totals.ts' } }]),
+    says('assistant', [{ type: 'tool_use', id: '2', name: 'Bash', input: { command: 'cat .env' } }]),
+    says('user', [{ type: 'tool_result', tool_use_id: '1', content: 'file body' }]),
+    says('user', [{ type: 'tool_result', tool_use_id: '2', content: 'KEY=1', is_error: true }]),
+    says('assistant', [{ type: 'text', text: 'subagent' }], 'parent'),
+  ];
+  expect(messages.flatMap(read)).toEqual([
+    { kind: 'said', body: 'On it.' },
+    { kind: 'did', body: 'Edited totals.ts' },
+    { kind: 'did', body: 'Ran a command (did not work)' },
+  ]);
+});
+
+it('retries an entry under the same id, in order, before the task is finished', async () => {
+  const calls: string[] = [];
+  let failures = 1;
+  const client = {
+    rpc: async (name: string, args: { entry?: string; body?: string; new_status?: string }) => {
+      if (name === 'start_task') return { data: 'id', error: null };
+      calls.push(name === 'add_task_entry' ? `${args.body} ${args.entry}` : args.new_status!);
+      return { data: null, error: name === 'add_task_entry' && failures-- > 0 ? {} : null };
+    },
+  } as never;
+  const claude: Claude = async function* () {
+    yield says('assistant', [{ type: 'text', text: 'one' }, { type: 'text', text: 'two' }]);
+    yield result('success');
+  };
+
+  await runTask(client, { prompt: 'Fix it', folder: '/x', folderName: 'x', trusted: false }, { claude, env: {}, say: () => {}, wait: async () => {} });
+
+  expect(calls).toEqual([calls[0], calls[0], expect.stringMatching(/^two /), 'finished']);
+  expect(calls[0]).toMatch(/^one /);
 });

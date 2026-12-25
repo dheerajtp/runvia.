@@ -10,3 +10,4 @@ Features are in [`FEATURES.md`](FEATURES.md).
 | 02 | [Connect your Mac](plans/02-connect-mac/00-README.md) | Pair the helper with a short code. Approved. |
 | 03 | [Mac status and disconnect](plans/03-mac-status/00-README.md) | Online or offline, and disconnect. Approved. |
 | 04 | [Start a Claude Code task](plans/04-start-task/00-README.md) | Start on the Mac, see the status in the app. Approved. |
+| 05 | [Read a task](plans/05-task-activity/00-README.md) | Claude's messages and actions on a task page. Approved. |

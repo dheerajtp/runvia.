@@ -1,5 +1,8 @@
 import type { CanUseTool, Options, SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { randomUUID } from 'node:crypto';
+
+import { entryReader, type Entry } from './entries.ts';
 
 export type Claude = (input: { prompt: string; options: Options }) => AsyncIterable<SDKMessage>;
 
@@ -25,6 +28,16 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
     }
   };
 
+  // One at a time, so they arrive in order. The id stays the same across retries.
+  let sent = Promise.resolve();
+  const send = (entry: Entry) => {
+    const id = randomUUID();
+    sent = sent.then(async () => {
+      while ((await client.rpc('add_task_entry', { entry: id, task: started.data, ...entry })).error) await wait(retrySeconds);
+    });
+  };
+  const read = entryReader();
+
   // Permission requests and questions both land here. They stay unanswered until the app can answer them.
   const canUseTool: CanUseTool = (_tool, _input, { signal }) => {
     void report('waiting');
@@ -38,10 +51,12 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
     const settingSources: Options['settingSources'] = trusted ? ['user', 'project', 'local'] : ['user'];
     const options: Options = { settingSources, cwd: folder, env, permissionMode: 'default', systemPrompt: { type: 'preset', preset: 'claude_code' }, canUseTool };
     for await (const message of claude({ prompt, options })) {
+      read(message).forEach(send);
       if (message.type === 'result') finished = message.subtype === 'success' && !message.is_error;
     }
   } catch (error) {
     say((error as Error).message);
   }
+  await sent; // so a finished task already shows everything it said
   await report(finished ? 'finished' : 'stopped');
 }

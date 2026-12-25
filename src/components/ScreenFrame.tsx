@@ -6,9 +6,9 @@ import { LoadingOverlay } from '@/components/LoadingOverlay';
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 
-type Props = { title: string; line: string; showBrand?: boolean; busy: boolean; children: ReactNode };
+type Props = { title: string; line: ReactNode; showBrand?: boolean; above?: ReactNode; busy: boolean; children: ReactNode };
 
-export function ScreenFrame({ title, line, showBrand = true, busy, children }: Props) {
+export function ScreenFrame({ title, line, showBrand = true, above, busy, children }: Props) {
   const theme = useTheme();
   const narrow = useWindowDimensions().width <= 860;
   const side = { paddingHorizontal: narrow ? 16 : 32 };
@@ -21,6 +21,7 @@ export function ScreenFrame({ title, line, showBrand = true, busy, children }: P
               {showBrand && <Text style={[styles.brand, { color: theme.textPrimary }]}>Runvia</Text>}
             </View>
             <View style={styles.main}>
+              {above}
               <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
               {!!line && <Text accessibilityLiveRegion="polite" style={[styles.line, { color: theme.textSecondary }]}>{line}</Text>}
               {children}

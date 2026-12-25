@@ -22,7 +22,7 @@ Sign in, then run `npm run helper` and type in the code the app shows. Keep it r
 
 ## Start a task
 
-With the helper running, type a project folder (or drag it into the window), then what Claude should do. The app lists the task as working, waiting or finished. Closing the helper stops its tasks. Your own Claude Code login and settings are used. The folder's own settings and `CLAUDE.md` are used only if you answer that you trust it; anything that would ask permission leaves the task waiting, and Runvia cannot answer it yet.
+With the helper running, type a project folder (or drag it into the window), then what Claude should do. The app lists the task as working, waiting or finished; open it to read what Claude says and does (those messages are stored on Supabase). Closing the helper stops its tasks. Your own Claude Code login and settings are used. The folder's own settings and `CLAUDE.md` are used only if you answer that you trust it; anything that would ask permission leaves the task waiting, and Runvia cannot answer it yet.
 
 ## Server settings
 

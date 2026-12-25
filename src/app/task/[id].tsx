@@ -1,0 +1,58 @@
+import { StyleSheet, Text } from 'react-native';
+
+import { EntryRow } from '@/components/EntryRow';
+import { ErrorMessage } from '@/components/ErrorMessage';
+import { MacPill } from '@/components/MacPill';
+import { NavLink } from '@/components/NavLink';
+import { ScreenFrame } from '@/components/ScreenFrame';
+import { useComputer } from '@/hooks/useComputer';
+import { useTask } from '@/hooks/useTask';
+import { fonts } from '@/theme/fonts';
+import { useTheme } from '@/theme/useTheme';
+
+export default function TaskScreen() {
+  const theme = useTheme();
+  const { computer } = useComputer();
+  const { found, error, loading } = useTask();
+  const task = found?.task;
+  const note = [styles.note, { color: theme.textSecondary }];
+  const running = task?.status === 'working' || task?.status === 'waiting';
+  return (
+    <ScreenFrame title={task?.title ?? 'Task'} line={
+        task && (
+          <>
+            Claude Code · {task.folder} ·{' '}
+            <Text style={task.status === 'waiting' && { color: theme.warning }}>
+              {task.status === 'waiting' && <Text aria-hidden>● </Text>}
+              {task.statusName}
+            </Text>
+          </>
+        )
+      } busy={loading}
+      above={
+        <NavLink href="/" dismissTo>
+          Back to all tasks
+        </NavLink>
+      }>
+      {computer && <MacPill computer={computer} />}
+      <ErrorMessage message={error} />
+      {found === null && <Text style={note}>This task is no longer here.</Text>}
+      {running && computer?.online === false && <Text style={note}>Your Mac is offline, so this may be out of date.</Text>}
+      {task?.status === 'waiting' && (
+        <Text style={note}>Claude needs your answer or approval, and you can&apos;t give it from Runvia yet. To carry on, start this task again in Claude Code on your Mac.</Text>
+      )}
+      {found && (
+        <>
+          <Text accessibilityRole="header" style={[styles.heading, { color: theme.textPrimary }]}>{running ? "What it's doing" : 'What it did'}</Text>
+          {!found.entries.length && <Text style={note}>Nothing yet. Claude&apos;s messages and actions appear here.</Text>}
+          {found.entries.map((entry) => <EntryRow key={entry.id} entry={entry} />)}
+        </>
+      )}
+    </ScreenFrame>
+  );
+}
+
+const styles = StyleSheet.create({
+  heading: { fontFamily: fonts.heading, fontSize: 22, marginTop: 24, marginBottom: 12 },
+  note: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, marginTop: 12 },
+});
