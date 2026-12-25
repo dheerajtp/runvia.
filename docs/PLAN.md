@@ -17,3 +17,4 @@ Features are in [`FEATURES.md`](FEATURES.md).
 | 09 | [Start a Codex task](plans/09-codex-task/00-README.md) | Start on the Mac, see status, follow up and stop. Approved. |
 | 10 | [Answer Codex](plans/10-codex-answers/00-README.md) | Approve, deny and answer from the task page. Built. |
 | 11 | [Keep the Mac awake](plans/11-keep-awake/00-README.md) | No idle sleep while a task runs. Built. |
+| 12 | [Phone alerts](plans/12-phone-alerts/00-README.md) | An alert when a task needs you. Planned. |
