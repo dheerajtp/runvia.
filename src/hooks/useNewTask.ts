@@ -102,6 +102,10 @@ export function useStartRequest(onDone: (content: StartContent, taskId: string |
     error: [unsure && startProblem('unanswered', ''), error].filter(Boolean).join(' ') || null,
     asking,
     send,
+    // Not while a request is out: that message is about it.
+    clearError: () => {
+      if (!running.current) setError(null);
+    },
     answer: (trust: boolean) => {
       if (asking) void send({ ...asking, trust });
     },
@@ -186,7 +190,8 @@ export function useNewTask() {
     busy: request.busy,
     locked,
     cannotSend,
-    error: [missing, request.error].filter(Boolean).join(' ') || null,
+    // What is missing now is newer than anything the Mac said before.
+    error: missing ?? request.error,
     asking: request.asking,
     answer: (trust: boolean) => {
       if (!cannotSend) request.answer(trust);

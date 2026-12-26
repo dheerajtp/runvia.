@@ -25,11 +25,18 @@ export function useNewProject() {
   const badName = !!invalid || [startProblem('exists', name), startProblem('bad_name', name)].some((words) => request.error?.endsWith(words));
 
   function create() {
-    if (computer === null || offline) return;
+    // Not while waiting, or a local message would hide the Mac's newer answer.
+    if (computer === null || offline || request.busy) return;
     const problem = checkProjectName(name);
     setInvalid(problem);
     if (!problem) void request.send({ folder: name, tool: null, prompt: null, trust: null });
   }
 
-  return { computer, offline, name, setName, create, badName, busy: request.busy, error: [invalid, request.error].filter(Boolean).join(' ') || null };
+  function rename(next: string) {
+    setName(next);
+    // What the Mac said was about the old name.
+    request.clearError();
+  }
+
+  return { computer, offline, name, setName: rename, create, badName, busy: request.busy, error: invalid ?? request.error };
 }

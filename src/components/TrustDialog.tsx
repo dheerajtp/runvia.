@@ -19,7 +19,7 @@ export function TrustDialog({ folder, busy, offline, error, onAnswer, onCancel }
           <ScrollView contentContainerStyle={styles.content}>
             <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>Use this project&apos;s settings?</Text>
             <Text style={[styles.line, { color: theme.textPrimary }]}>
-              {folder} has its own settings that can run commands on your Mac without asking you. Say yes only if you made this project or know who did. We only ask once.
+              {folder} may have its own settings that can run commands on your Mac without asking you. Say yes only if you made this project or know who did. We only ask once.
             </Text>
             <ErrorMessage message={error} />
             <View style={styles.buttons}>
