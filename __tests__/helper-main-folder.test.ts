@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { askTasks } from '../helper/src/askTasks';
 import { askMainFolder, mainFolderStore } from '../helper/src/mainFolderChoice';
+import { trustKey } from '../helper/src/projects';
 import type { Task } from '../helper/src/runTask';
 import { startRequests } from '../helper/src/startRequests';
 
@@ -93,6 +94,7 @@ it('uses a changed folder for later requests only', async () => {
   let folder = join(root, 'one');
   const row = (id: string, name: string) => ({ id: `${id.repeat(8)}-2222-4333-8444-555555555555`, folder: name, tool: 'claude', prompt: 'Go', trust: true });
   const rows = [row('1', 'web'), row('2', 'app')];
+  const trust = new Map([['web', 'one'], ['app', 'two']].map(([name, main]) => [trustKey('claude', join(root, main, name)), true]));
   const gone = new AbortController();
   const published: string[][] = [];
   const tasks: Task[] = [];
@@ -112,8 +114,37 @@ it('uses a changed folder for later requests only', async () => {
     folder = join(root, 'two');
     if (++waits === 3) gone.abort();
   };
-  await startRequests(client, () => folder, { trust: new Map(), start, say: () => {}, wait }, gone.signal);
+  await startRequests(client, () => folder, { trust, start, say: () => {}, wait }, gone.signal);
   expect(tasks.map((task) => task.folder)).toEqual([join(root, 'one', 'web'), join(root, 'two', 'app')]);
   expect(published).toEqual([['web'], ['app']]);
   expect(tasks[0].unchanged!()).toBe(true);
+});
+
+it('does not give a trust answer to the same name in another main folder', async () => {
+  for (const name of ['one/web', 'two/web']) mkdirSync(join(root, name), { recursive: true });
+  let folder = join(root, 'two');
+  const row = (n: number, trust: boolean | null) => ({ id: `${String(n).repeat(8)}-2222-4333-8444-555555555555`, folder: 'web', tool: 'claude', prompt: 'Go', trust });
+  const rows = [row(1, null), row(2, null), row(3, true), row(4, true)];
+  const next = ['one', 'two']; // back in `two`, where the earlier question no longer counts
+  const gone = new AbortController();
+  const errors: unknown[] = [];
+  const tasks: Task[] = [];
+  const client = {
+    rpc: async (name: string, args: { error: unknown }) => {
+      if (name === 'take_start_request') return { data: rows.length ? [rows.shift()] : [], error: null };
+      if (name === 'finish_start_request') errors.push(args.error);
+      return { data: true, error: null };
+    },
+  } as never;
+  const start = async (task: Task) => {
+    tasks.push(task);
+    task.onStart!('t');
+  };
+  const wait = async () => {
+    folder = join(root, next.shift() ?? 'two'); // switched between a question and its answer
+    if (!rows.length) gone.abort();
+  };
+  await startRequests(client, () => folder, { trust: new Map(), start, say: () => {}, wait }, gone.signal);
+  expect(errors).toEqual(['trust_needed', 'trust_needed', 'trust_needed', null]);
+  expect(tasks.map((task) => [task.folder, task.trusted])).toEqual([[join(root, 'two', 'web'), true]]);
 });

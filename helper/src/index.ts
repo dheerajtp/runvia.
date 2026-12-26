@@ -53,6 +53,7 @@ try {
     }
   }
   if (!folder) switchFolder((await askMainFolder({ ask, say }))!);
+  const currentFolder = () => folder; // one for the whole run: startRequests tells changes by it
   console.log('Runvia helper is ready.');
   const announce = (line: string) => say(`\n${line}`); // off the line where a question is waiting
   const trust = trustStore(join(homedir(), '.runvia', 'trust.json'), announce);
@@ -82,7 +83,7 @@ try {
       say(`Your main folder is ${folder}`);
     };
     const asking = askTasks(talk, (task) => void start(task), trust, changeMain);
-    const starting = startRequests(client, () => folder, { trust, start, say: announce, wait }, gone.signal);
+    const starting = startRequests(client, currentFolder, { trust, start, say: announce, wait }, gone.signal);
     await stayOnline(client, say, wait);
     gone.abort();
     await Promise.all([asking, listening, starting]);
