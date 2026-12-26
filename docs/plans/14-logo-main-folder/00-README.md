@@ -122,3 +122,11 @@ The steps by hand are in [`../../WALKTHROUGH.md`](../../WALKTHROUGH.md), section
 1. Be at the screen when the lead tests and applies the database change: its prompt expires.
 2. After the merge: restart the helper. Your `.env` line keeps working until you choose a folder.
 3. After the Android build: install the APK, then check the app icon and one alert (walk-through section 4, last steps).
+
+Run result (26 Dec): tester PASS at ddee569 (30 checks), full `npm test` 256/256, design check clean. Commits, each passed by a reviewer: 01 5b06f50, 02 e9c8af4, 03 02db67d, 04 8817c63, 05 270825c, 06 cc4cab1 plus e34f728 (docs corrections, checked by the lead).
+
+Waiting on the owner:
+- Stray anonymous account 7b99bc89-0487-42ac-bce0-2799dabad6ed from a builder's test run: delete or keep.
+- A trust answer still open on the phone across a helper restart with another folder applies to the new folder's project of the same name. Closing it means editing six old tests.
+- Double-tapping "New task" on web opens the page twice (older than this plan).
+- "Your Mac" says "Back", the drawing says "Back to all tasks" (older than this plan).
