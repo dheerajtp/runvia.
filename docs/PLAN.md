@@ -18,3 +18,4 @@ Features are in [`FEATURES.md`](FEATURES.md).
 | 10 | [Answer Codex](plans/10-codex-answers/00-README.md) | Approve, deny and answer from the task page. Built. |
 | 11 | [Keep the Mac awake](plans/11-keep-awake/00-README.md) | No idle sleep while a task runs. Built. |
 | 12 | [Phone alerts](plans/12-phone-alerts/00-README.md) | An alert when a task needs you. Planned. |
+| 13 | [Control more from the phone](plans/13-phone-control/00-README.md) | Long requests in full, awake on the charger, start tasks and create projects. Built. |
