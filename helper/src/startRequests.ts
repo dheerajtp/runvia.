@@ -50,7 +50,8 @@ export async function startRequests(client: SupabaseClient, folder: string, { tr
     let main: string;
     try {
       main = mainFolder(folder);
-    } catch {
+    } catch (error) {
+      say((error as Error).message); // once per request; the app points the owner to this window
       return refuse('main_folder');
     }
     if (request.tool === null) {

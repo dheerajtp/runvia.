@@ -104,6 +104,12 @@ it('sends only a code when something goes wrong', async () => {
   expect((await serve([request])).finished).toEqual([{ request: id, task: null, error: 'main_folder' }]);
 });
 
+it('says in the window why the main folder cannot be used, once per request and not on every check', async () => {
+  rmSync(main, { recursive: true });
+  const { say } = await serve([request]);
+  expect(say.mock.calls).toEqual([[expect.stringContaining('RUNVIA_MAIN_FOLDER is not a folder on this Mac')]]);
+});
+
 it('takes nothing after the connection is gone', async () => {
   const gone = new AbortController();
   const names: string[] = [];
