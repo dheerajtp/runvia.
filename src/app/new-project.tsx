@@ -27,7 +27,7 @@ export default function NewProject() {
       {project.computer && <MacPill computer={project.computer} />}
       <View style={styles.gap} />
       <Card>
-        <Field label="Folder name" value={project.name} onChangeText={project.setName} onSubmitEditing={project.create} returnKeyType="done" />
+        <Field label="Folder name" invalid={project.badName} value={project.name} onChangeText={project.setName} onSubmitEditing={project.create} returnKeyType="done" />
         {project.offline && <Text style={[styles.note, { color: theme.error }]}>Your Mac is offline, so you can&apos;t make a project. Wake it to continue.</Text>}
         <ErrorMessage message={project.error} />
         {project.busy && <Text accessibilityLiveRegion="polite" style={[styles.note, { color: theme.textSecondary }]}>Creating on your Mac…</Text>}

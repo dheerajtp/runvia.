@@ -72,8 +72,8 @@ const styles = StyleSheet.create({
   picker: { borderRadius: 20, padding: 12, marginBottom: 24 },
   search: { fontFamily: fonts.body, fontSize: 16, minHeight: 50, borderWidth: 1, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16, marginBottom: 8 },
   note: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, paddingHorizontal: 12, paddingVertical: 8 },
-  // Ends part way through a row, to show that there is more.
-  folders: { maxHeight: 242 },
+  // Six whole rows of 44, so none is sliced through.
+  folders: { maxHeight: 264 },
   row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
   radio: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },

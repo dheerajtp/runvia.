@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-na
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 
-export function Field({ label, ...input }: TextInputProps & { label: string }) {
+export function Field({ label, invalid, ...input }: TextInputProps & { label: string; invalid?: boolean }) {
   const theme = useTheme();
   return (
     <View>
@@ -20,7 +20,7 @@ export function Field({ label, ...input }: TextInputProps & { label: string }) {
         style={[
           styles.input,
           input.multiline && styles.tall,
-          { color: theme.textPrimary, backgroundColor: theme.background, borderColor: theme.border, outlineColor: theme.primary },
+          { color: theme.textPrimary, backgroundColor: theme.background, borderColor: invalid ? theme.error : theme.border, outlineColor: theme.primary },
         ]}
       />
     </View>

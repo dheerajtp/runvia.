@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useComputer } from '@/hooks/useComputer';
 import { useNeedsMac, useStartRequest } from '@/hooks/useNewTask';
-import type { StartContent } from '@/services/startRequests';
+import { startProblem, type StartContent } from '@/services/startRequests';
 import { checkProjectName } from '@/validation/startRequests';
 
 // Back to the same "New task" page, so what was typed there is still there.
@@ -21,6 +21,9 @@ export function useNewProject() {
   const offline = computer?.online === false;
   useNeedsMac(computer);
 
+  // Red field only when it is the name that was refused.
+  const badName = !!invalid || [startProblem('exists', name), startProblem('bad_name', name)].some((words) => request.error?.endsWith(words));
+
   function create() {
     if (computer === null || offline) return;
     const problem = checkProjectName(name);
@@ -28,5 +31,5 @@ export function useNewProject() {
     if (!problem) void request.send({ folder: name, tool: null, prompt: null, trust: null });
   }
 
-  return { computer, offline, name, setName, create, busy: request.busy, error: [invalid, request.error].filter(Boolean).join(' ') || null };
+  return { computer, offline, name, setName, create, badName, busy: request.busy, error: [invalid, request.error].filter(Boolean).join(' ') || null };
 }
