@@ -9,7 +9,7 @@ import { usePermission } from '@/hooks/usePermission';
 import type { PermissionRequest } from '@/services/tasks';
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
-import { preview } from '@/utils/preview';
+import { MAX_LINES, preview } from '@/utils/preview';
 
 /** Something Claude is asking to do. `offline`: the Mac cannot collect an answer. */
 export function PermissionCard({ request, offline }: { request: PermissionRequest; offline: boolean }) {
@@ -23,7 +23,7 @@ export function PermissionCard({ request, offline }: { request: PermissionReques
     <View style={styles.space}>
       <Card>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>{request.title}</Text>
-        <Text selectable style={[styles.detail, { color: theme.textPrimary, backgroundColor: theme.background }, shown.cut && styles.long]}>{shown.text}</Text>
+        <Text selectable numberOfLines={shown.cut ? MAX_LINES : undefined} style={[styles.detail, { color: theme.textPrimary, backgroundColor: theme.background }, shown.cut && styles.long]}>{shown.text}</Text>
         {shown.cut && (
           <Pressable accessibilityRole="button" onPress={read} style={[styles.readAll, { outlineColor: theme.primary }]}>
             <Text style={[styles.readAllText, { color: theme.primary }]}>

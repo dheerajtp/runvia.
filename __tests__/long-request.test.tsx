@@ -25,10 +25,10 @@ async function drawAll() {
 
 it('cuts by lines and by characters, never through a character pair', () => {
   expect(preview('npm test')).toEqual({ text: 'npm test', lines: 1, cut: false });
-  expect(preview('x'.repeat(800)).cut).toBe(false);
-  expect(preview('x\n'.repeat(15) + 'x').cut).toBe(false);
-  expect(preview('x\n'.repeat(16) + 'x')).toMatchObject({ lines: 17, cut: true });
-  expect(preview('x'.repeat(799) + '😀')).toEqual({ text: 'x'.repeat(799), lines: 1, cut: true });
+  expect(preview('x'.repeat(250)).cut).toBe(false);
+  expect(preview('x\n'.repeat(7) + 'x').cut).toBe(false);
+  expect(preview('x\n'.repeat(8) + 'x')).toMatchObject({ lines: 9, cut: true });
+  expect(preview('x'.repeat(249) + '😀')).toEqual({ text: 'x'.repeat(249), lines: 1, cut: true });
 });
 
 it('leaves a short request as it was', async () => {
@@ -60,7 +60,7 @@ it('approves a long request only from the full view, for that request', async ()
 
 it('cuts one very long line', async () => {
   await render(card(asked('r1', 'x'.repeat(5000))));
-  expect(screen.getByText('x'.repeat(800))).toBeOnTheScreen();
+  expect(screen.getByText('x'.repeat(250))).toBeOnTheScreen();
   expect(screen.getByText('Showing the first part. Read all')).toBeOnTheScreen();
   expect(screen.queryByText('Approve once')).toBeNull();
 });
