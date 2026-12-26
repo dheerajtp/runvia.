@@ -40,7 +40,7 @@ Use a throwaway main folder with a few made-up projects in it: `RUNVIA_MAIN_FOLD
 | 10 | Type `../test` as a name | A message about the name; no folder is made |
 | 11 | Ask a task to run a 90-line command | The first part, with "Read all" |
 | 12 | Press "Read all" and scroll to the end | The last line, with both buttons always visible |
-| 13 | Press Approve once | The view closes and the task carries on |
+| 13 | Press Approve once | "Sending your answer to your Mac…"; the view closes when the task carries on |
 | 14 | Close the helper and wait 90 seconds | "New task" is off, with the reason |
 | 15 | Charger connected, no task running: run `pmset -g assertions` on the Mac | A `caffeinate` line; gone after the helper closes |
 | 16 | Look at each new screen in dark and light, narrow and wide | Matches drawings 06 to 09b in `docs/design/` |

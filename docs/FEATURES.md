@@ -34,6 +34,7 @@
 ## Decisions
 
 - Version 1 shows only tasks started through Runvia.
+- Anyone signed in to your account can start work on your Mac from the phone or web.
 - Mac first.
 - Disconnecting a Mac leaves its running tasks going; the app can no longer see or control them.
 - Stopping a task keeps file changes already made.
