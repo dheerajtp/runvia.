@@ -29,7 +29,7 @@ function holdsHome(main: string) {
 
 /** Where the main folder really is. Throws in plain words when it cannot be used. */
 export function mainFolder(path: string) {
-  const refuse = (why: string) => new Error(`RUNVIA_MAIN_FOLDER ${why}. Change it in .env, then restart.`);
+  const refuse = (why: string) => new Error(`Your main folder ${why}. Type main in this window to choose another one.`);
   if (!isAbsolute(path)) throw refuse('must be a full path, starting with /');
   let main: string;
   try {
@@ -54,6 +54,20 @@ export function listProjects(main: string) {
     .map((entry) => entry.name)
     .sort((a, b) => a.localeCompare(b));
 }
+
+/** `mainFolder`, for a folder about to be used: macOS may also keep its contents closed. */
+export function usableFolder(path: string) {
+  const main = mainFolder(path);
+  try {
+    listProjects(main);
+  } catch {
+    throw new Error('Your Mac did not let Runvia open that folder. Choose another one.');
+  }
+  return main;
+}
+
+/** A path as typed in the window. Dragging a folder into the Terminal adds a trailing space and backslashes. */
+export const typedPath = (typed: string) => typed.trim().replace(/\\(.)/g, '$1').replace(/^~(?=$|\/)/, homedir());
 
 /** The real path of a listed project, or null. The name comes from the app, so it is never used as a path before it matches. */
 export function findProject(main: string, name: string) {

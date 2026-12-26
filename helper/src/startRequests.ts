@@ -22,14 +22,14 @@ function sound(row: unknown): row is Request {
 }
 
 /** Shows the app the projects in the main folder, and starts or creates what the owner asks for there, until `gone`. */
-export async function startRequests(client: SupabaseClient, folder: string, { trust, start, say, wait }: Tools, gone: AbortSignal) {
+export async function startRequests(client: SupabaseClient, folder: () => string, { trust, start, say, wait }: Tools, gone: AbortSignal) {
   let published: string | undefined;
   let told = false;
 
   const publish = async () => {
     let names: string[];
     try {
-      names = listProjects(mainFolder(folder));
+      names = listProjects(mainFolder(folder()));
     } catch {
       return; // not there now: looked at again next time, and a request is told
     }
@@ -47,9 +47,10 @@ export async function startRequests(client: SupabaseClient, folder: string, { tr
 
   const act = async (request: Request): Promise<Outcome> => {
     const refuse = (error: string) => ({ task: null, error });
+    const chosen = folder(); // a later change must not move a request already under way
     let main: string;
     try {
-      main = mainFolder(folder);
+      main = mainFolder(chosen);
     } catch (error) {
       say((error as Error).message); // once per request; the app points the owner to this window
       return refuse('main_folder');
@@ -73,7 +74,7 @@ export async function startRequests(client: SupabaseClient, folder: string, { tr
     const { tool } = request;
     const unchanged = () => {
       try {
-        const now = findProject(mainFolder(folder), request.folder);
+        const now = findProject(mainFolder(chosen), request.folder);
         return !!now && trustKey(tool, now) === key;
       } catch {
         return false;
