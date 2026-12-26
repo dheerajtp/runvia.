@@ -21,3 +21,27 @@ Use a new email each time, and do the steps in order.
 | 11 | Turn off the network, try to sign in | A message to check your connection; your text is still there |
 | 12 | Look at each screen in dark and light, narrow and wide | Matches drawing 02 in `docs/design/` |
 | 13 | Phone only: tap each box | The keyboard does not cover it |
+
+## 2. Control more from the phone
+
+Use a throwaway main folder with a few made-up projects in it: `RUNVIA_MAIN_FOLDER=<that folder> npm run helper`. The tasks are real, so keep them small. Do the steps in order.
+
+| # | Do | You should see |
+| --- | --- | --- |
+| 1 | Open Home with the helper running | "New task" can be pressed |
+| 2 | Press it and type part of a name in "Find a folder" | Only matching projects |
+| 3 | Pick a project and Claude Code, type a small task, press Start twice quickly | "Use this project's settings?", once |
+| 4 | Press Cancel | Back on New task, your text is still there, nothing started |
+| 5 | Press Start, then "No, start without them" | The task page, working |
+| 6 | Start a second task in the same project with Claude Code | No question this time |
+| 7 | The same with Codex | The question, once |
+| 8 | New task, "+ New project", type a name that exists in other capitals | A message that you already have it |
+| 9 | Type a new name and press Create | New task with the new project chosen; the folder is on the Mac |
+| 10 | Type `../test` as a name | A message about the name; no folder is made |
+| 11 | Ask a task to run a 90-line command | The first part, with "Read all" |
+| 12 | Press "Read all" and scroll to the end | The last line, with both buttons always visible |
+| 13 | Press Approve once | The view closes and the task carries on |
+| 14 | Close the helper and wait 90 seconds | "New task" is off, with the reason |
+| 15 | Charger connected, no task running: run `pmset -g assertions` on the Mac | A `caffeinate` line; gone after the helper closes |
+| 16 | Look at each new screen in dark and light, narrow and wide | Matches drawings 06 to 09b in `docs/design/` |
+| 17 | Phone only: tap each box on New task and New project | The keyboard does not cover it |

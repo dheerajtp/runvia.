@@ -1,5 +1,5 @@
 ---
-name: verify
+name: start-and-check
 description: How to install, start, stop and check Runvia.
 ---
 - Install: `npm install`
