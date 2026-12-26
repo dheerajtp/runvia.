@@ -4,6 +4,7 @@ import MainFolder from '../src/app/main-folder';
 
 let mockOnline = true;
 let mockPaired = true;
+let mockUnknown = false;
 let mockRow: Record<string, unknown>;
 let mockNumber = 0;
 const mockSend = jest.fn();
@@ -11,7 +12,7 @@ const mockHome = jest.fn();
 
 jest.mock('expo-router', () => ({ router: { dismissTo: (to: string) => mockHome(to) }, useLocalSearchParams: () => ({}), useFocusEffect: () => {} }));
 jest.mock('@/components/NavLink', () => ({ NavLink: () => null }));
-jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: mockPaired ? { name: 'Test Mac', online: mockOnline } : null }) }));
+jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: mockUnknown ? undefined : mockPaired ? { name: 'Test Mac', online: mockOnline } : null }) }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (name: string, args: unknown) =>
@@ -25,6 +26,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockOnline = true;
   mockPaired = true;
+  mockUnknown = false;
   mockRow = row();
   (globalThis as unknown as { expo: { uuidv4: () => string } }).expo.uuidv4 = () => `id-${++mockNumber}`;
   mockSend.mockReset().mockResolvedValue({ data: null, error: null });
@@ -120,13 +122,50 @@ it.each([
   expect(screen.getByRole('button', { name: 'Change' })).toBeOnTheScreen();
 });
 
-it('does not count a request lost in a helper restart as changed', async () => {
+const restarted = () => row({ folder: null, choices: null });
+
+it('says the outcome is unknown when the request vanishes before an answer', async () => {
   await open();
   await choose('Developer');
   await press('Change');
+  mockRow = restarted();
   await poll(2);
-  expect(screen.getByText('Not changed')).toBeOnTheScreen();
-  expect(screen.getByText(/dropped the request/)).toBeOnTheScreen();
+  expect(screen.getByText('We cannot tell if it changed')).toBeOnTheScreen();
+  expect(screen.queryByText('Changed')).not.toBeOnTheScreen();
+  expect(screen.queryByText('Your folder stayed the same')).not.toBeOnTheScreen();
+});
+
+it.each([
+  ['yes', 'Changed'],
+  ['no', 'Not changed'],
+])('keeps a seen %s after the helper stops', async (state, status) => {
+  await open();
+  await choose('Developer');
+  await press('Change');
+  mockRow = row({ request: sent(0).request, wanted: 'Developer', state });
+  await poll();
+  mockRow = restarted();
+  await poll(3);
+  expect(screen.getByText(status)).toBeOnTheScreen();
+  expect(screen.queryByText('We cannot tell if it changed')).not.toBeOnTheScreen();
+});
+
+it('keeps one id per folder until it has an answer', async () => {
+  mockSend.mockRejectedValue(new Error('network'));
+  await open();
+  for (const name of ['Developer', 'Desktop', 'Developer']) {
+    await choose(name);
+    await press('Change');
+  }
+  expect(sent(2)).toEqual(sent(0));
+  expect(sent(1).request).not.toBe(sent(0).request);
+});
+
+it('does not blame the helper while the Mac is not known to be online', async () => {
+  mockUnknown = true;
+  mockRow = restarted();
+  await open();
+  expect(screen.queryByText(/Update and restart/)).not.toBeOnTheScreen();
 });
 
 it('drops a choice that leaves the list', async () => {

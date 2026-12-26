@@ -59,7 +59,7 @@ export function FolderPicker({
         style={[styles.search, { color: theme.textPrimary, backgroundColor: theme.background, borderColor: theme.border, outlineColor: theme.primary }]}
       />
       <ErrorMessage message={error} />
-      {note && <Text style={[styles.note, { color: theme.textSecondary }]}>{note}</Text>}
+      {!!note && <Text style={[styles.note, { color: theme.textSecondary }]}>{note}</Text>}
       {/* shortcut: every row is drawn; make it a FlatList if a Mac ever has hundreds of projects. */}
       <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={styles.folders} accessibilityRole="radiogroup" aria-label={label}>
         {folders?.map((name) => (

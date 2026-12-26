@@ -7,7 +7,7 @@ import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
-  result: 'waiting' | 'yes' | 'no' | 'no_answer' | 'dropped';
+  result: 'waiting' | 'yes' | 'no' | 'no_answer' | 'unknown';
   wanted: string;
   minutes: number;
   onAgain: () => void;
@@ -15,15 +15,17 @@ type Props = {
 
 const reasons = {
   no: 'The change was refused on your Mac, or the folder could not be used.',
-  dropped: 'Your Mac dropped the request, perhaps because the helper restarted.',
+  unknown: 'The request was cleared before your Mac answered. Check the folder here once the helper is running.',
 };
 
 /** What came of a request for another main folder. */
 export function MainFolderCard({ result, wanted, minutes, onAgain }: Props) {
   const theme = useTheme();
-  const status = result === 'waiting' ? 'Waiting' : result === 'yes' ? 'Changed' : 'Not changed';
-  const tone = result === 'waiting' ? 'warning' : result === 'yes' ? 'success' : 'error';
-  const title = result === 'waiting' ? 'Type yes on your computer' : result === 'yes' ? `Now using ${wanted}` : 'Your folder stayed the same';
+  const [status, tone, title] =
+    result === 'waiting' ? (['Waiting', 'warning', 'Type yes on your computer'] as const)
+    : result === 'yes' ? (['Changed', 'success', `Now using ${wanted}`] as const)
+    : result === 'unknown' ? (['Not known', 'warning', 'We cannot tell if it changed'] as const)
+    : (['Not changed', 'error', 'Your folder stayed the same'] as const);
   useAnnounce(`${status}. ${title}`);
   const note = [styles.note, { color: theme.textSecondary }];
   return (
@@ -49,7 +51,7 @@ export function MainFolderCard({ result, wanted, minutes, onAgain }: Props) {
             Nobody typed <Text style={styles.bold}>yes</Text> on your Mac in time.
           </Text>
         )}
-        {(result === 'no' || result === 'dropped') && <Text style={note}>{reasons[result]}</Text>}
+        {(result === 'no' || result === 'unknown') && <Text style={note}>{reasons[result]}</Text>}
       </View>
       {result !== 'waiting' && (
         <View style={styles.button}>

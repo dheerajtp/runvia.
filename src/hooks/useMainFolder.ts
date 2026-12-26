@@ -9,7 +9,8 @@ import { newRequestId } from '@/services/startRequests';
 // The first answer after a send may have been asked for before it, so it proves nothing.
 const trustAfter = 2;
 
-type Followed = { id: string; wanted: string; misses: number };
+// `state` is the last one the server gave for this request: kept when the request is later cleared.
+type Followed = { id: string; wanted: string; state: MainFolder['state']; misses: number };
 
 /** The "Main folder" screen: choosing a folder, asking the Mac for it, and what came of that. */
 export function useMainFolder() {
@@ -19,8 +20,8 @@ export function useMainFolder() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  // A send with no confirmation yet: the same folder keeps its id.
-  const [unsure, setUnsure] = useState<{ id: string; folder: string } | null>(null);
+  // One id for each folder that has no definite answer yet, so it cannot be asked twice.
+  const [ids, setIds] = useState<ReadonlyMap<string, string>>(new Map());
   // The request whose outcome this visit shows: one it sent, or saw waiting.
   const [followed, setFollowed] = useState<Followed | null>(null);
   const [answer, setAnswer] = useState<MainFolder | null>();
@@ -34,12 +35,14 @@ export function useMainFolder() {
   if (data !== answer) {
     setAnswer(data);
     const id = data?.request;
-    const seenWaiting = data?.state === 'waiting' && (!followed || followed.misses >= trustAfter);
-    if (id && (id === followed?.id || id === unsure?.id || seenWaiting)) {
-      setFollowed({ id, wanted: data?.wanted ?? '', misses: trustAfter });
-      if (id === unsure?.id) {
-        setUnsure(null);
+    const state = data?.state ?? null;
+    const mine = !!id && [...ids.values()].includes(id);
+    const seenWaiting = state === 'waiting' && (!followed || followed.misses >= trustAfter);
+    if (id && (id === followed?.id || mine || seenWaiting)) {
+      setFollowed({ id, wanted: data?.wanted ?? '', state, misses: trustAfter });
+      if (mine) {
         setProblem(null);
+        if (state !== 'waiting') setIds(new Map([...ids].filter(([, kept]) => kept !== id)));
       }
     } else if (followed && followed.misses < trustAfter) {
       setFollowed({ ...followed, misses: followed.misses + 1 });
@@ -47,12 +50,12 @@ export function useMainFolder() {
     if (chosen && choices && !choices.includes(chosen)) setChosen(null);
   }
 
-  function result(): 'waiting' | 'yes' | 'no' | 'no_answer' | 'dropped' | null {
+  function result(): 'waiting' | 'yes' | 'no' | 'no_answer' | 'unknown' | null {
     if (!followed || !data) return null;
-    if (data.request === followed.id) return data.state;
-    if (followed.misses < trustAfter) return 'waiting';
-    // A restarted helper clears the request. It is never counted as changed.
-    return data.request === null && data.folder !== followed.wanted ? 'dropped' : null;
+    if (followed.state && followed.state !== 'waiting') return followed.state;
+    if (data.request === followed.id || followed.misses < trustAfter) return 'waiting';
+    // Cleared before an answer, as a restarting helper does: what happened cannot be known.
+    return data.request === null ? 'unknown' : null;
   }
 
   async function change() {
@@ -62,14 +65,12 @@ export function useMainFolder() {
     setSending(true);
     setProblem(null);
     try {
-      const id = unsure?.folder === chosen ? unsure.id : newRequestId();
-      setUnsure({ id, folder: chosen });
+      const id = ids.get(chosen) ?? newRequestId();
+      setIds((kept) => new Map(kept).set(chosen, id));
       const refused = await sendMainFolder(id, chosen);
       if (refused) setProblem(refused);
-      else {
-        setUnsure(null);
-        setFollowed({ id, wanted: chosen, misses: 0 });
-      }
+      // An answer that already came in while sending is kept.
+      else setFollowed((seen) => (seen?.id === id ? seen : { id, wanted: chosen, state: null, misses: 0 }));
     } catch {
       setProblem('Something went wrong. Try again.');
     }
@@ -82,6 +83,7 @@ export function useMainFolder() {
   return {
     computer,
     offline,
+    online: computer?.online === true,
     folder: data?.folder ?? null,
     // The chosen one stays in sight whatever is searched for.
     folders: choices?.filter((name) => name === chosen || name.toLowerCase().includes(wanted)),

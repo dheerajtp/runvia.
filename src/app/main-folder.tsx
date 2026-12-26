@@ -25,7 +25,7 @@ export default function MainFolder() {
           </>
         ) : main.folder === null ? '' : (
           <>
-            {main.result === 'waiting' ? 'Now' : 'Still'} using {name}.
+            {main.result === 'waiting' || main.result === 'unknown' ? 'Now' : 'Still'} using {name}.
           </>
         )
       }
@@ -57,7 +57,7 @@ export default function MainFolder() {
             busy={main.busy}
             label="Change it to"
             loading="Loading your folders…"
-            waiting={main.offline ? '' : 'Update and restart the helper on your Mac to choose a folder here.'}
+            waiting={main.online ? 'Update and restart the helper on your Mac to choose a folder here.' : ''}
             empty="No folders to choose from."
             canCreate={false}
           />
