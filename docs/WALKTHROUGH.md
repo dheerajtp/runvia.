@@ -45,3 +45,19 @@ Use a throwaway main folder with a few made-up projects in it: `RUNVIA_MAIN_FOLD
 | 15 | Charger connected, no task running: run `pmset -g assertions` on the Mac | A `caffeinate` line; gone after the helper closes |
 | 16 | Look at each new screen in dark and light, narrow and wide | Matches drawings 06 to 09b in `docs/design/` |
 | 17 | Phone only: tap each box on New task and New project | The keyboard does not cover it |
+
+## 3. Phone alerts
+
+Android phone with the Runvia APK, and the helper running. The tasks are real, so keep them small. Do the steps in order.
+
+| # | Do | You should see |
+| --- | --- | --- |
+| 1 | Open Runvia and sign in | Android asks to allow alerts |
+| 2 | Allow, then swipe the app away (do not use "Force stop": Android then blocks alerts) | Nothing |
+| 3 | On the Mac, start a Claude task that needs approval | "A task needs you" with the folder name, no command |
+| 4 | Tap it | That task, with its request |
+| 5 | Close the app; start a Claude task that asks a question | An alert; tapping it opens that task |
+| 6 | The same with a Codex task that needs approval | The same |
+| 7 | With the app open on Home, cause another request | A banner; tapping it opens the task |
+| 8 | Sign out while online, cause another request | No alert |
+| 9 | Sign in again, turn alerts off in Android settings, cause a request | No alert; the request waits on the task page |
