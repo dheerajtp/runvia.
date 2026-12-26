@@ -51,7 +51,7 @@ Already made; do not revisit.
 - [x] 01 — Logo
 - [x] 02 — Helper: ask for and remember the main folder
 - [x] 03 — Database: ask for another main folder
-- [ ] 04 — Helper: the "yes" on the Mac
+- [x] 04 — Helper: the "yes" on the Mac
 - [ ] 05 — App: change main folder
 - [ ] 06 — Docs and walk-through
 
