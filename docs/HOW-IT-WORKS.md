@@ -12,7 +12,7 @@ The app (phone and web) and the helper program (on your Mac) talk through Supaba
 ## Start it
 
 1. `npm install`
-2. Copy `.env.example` to `.env`. Fill in the project URL, publishable key and `RUNVIA_MAIN_FOLDER` (see Main folder below). `EXPO_PUSH_URL` is also needed for phone alerts; the value in `.env.example` is the right one.
+2. Copy `.env.example` to `.env`. Fill in the project URL, publishable key and `RUNVIA_MAIN_FOLDER` (see Main folder below). Fill in `EXPO_PUSH_URL` too: the helper does not start without it, and the value in `.env.example` is the right one.
 3. `npm start`, then press `w` for the web app.
 4. `npm run helper` for the helper program.
 
