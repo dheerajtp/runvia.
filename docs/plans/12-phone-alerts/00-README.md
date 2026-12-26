@@ -53,7 +53,7 @@ New package: `expo-notifications` (`~58.1.12`, from `npx expo install`).
 - [x] 01 — Database: phone addresses
 - [x] 02 — Helper: send the alert
 - [x] 03 — App: permission, address, tap, build profile
-- [ ] 04 — Docs
+- [x] 04 — Docs
 - [ ] 05 — Expo project, merge, push, APK
 
 ## Dependencies
@@ -114,6 +114,11 @@ The steps by hand are in [`../../WALKTHROUGH.md`](../../WALKTHROUGH.md), section
 
 | Job | Commit | Tester | Reviewer |
 | --- | --- | --- | --- |
+| 01 database | d52343e, rename 92c788a | PASS at 5bbf404 | PASS |
+| 02 helper | 75dcf3d | PASS at 5bbf404 | PASS |
+| 03 app | ee4fce0, fix e0fa80d | PASS at 5bbf404 | PASS |
+| 04 docs | bc72163, 5bbf404 | PASS at 5bbf404 | PASS (5bbf404: tester) |
+| 05 settings | 22c1874 | PASS at 5bbf404 | PASS |
 
 ## Needs you
 
