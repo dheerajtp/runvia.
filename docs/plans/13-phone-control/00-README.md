@@ -57,7 +57,7 @@ Already made; do not revisit.
 
 ## Status
 
-- [ ] 01 — Database: size limit, folder list, start requests
+- [x] 01 — Database: size limit, folder list, start requests
 - [x] 02 — App: read a long request in full
 - [x] 03 — Helper: awake on the charger, main folder, start and create
 - [x] 04 — App: new task, trust question, new project
@@ -134,6 +134,10 @@ The steps by hand are in [`../../WALKTHROUGH.md`](../../WALKTHROUGH.md), section
 - The database test never ran: the Supabase confirmation prompt for `execute_sql` expired unanswered. `apply_migration` was not called.
 - To resume: with the owner at the screen, test the migration in a rolled-back transaction, apply it, run the other database test files and the advisors, rename the migration file to the recorded version (needs a review), run `npm test`, then the tester, then merge.
 
+- Second run, 2026-12-26, stop time 11:45 IST. The database change is applied to the hosted project (version 20261226055700). The file was renamed to match in `66e684b` on `team/13` (reviewer approved); `main` does not have the file until the merge.
+- Database tests after applying: phone_control 82/82, permissions 14/14, questions 11/11, tasks 12/12, follow_up 17/17, mac_status 9/9, task_entries 9/10 (its last check expects a database with no real tasks), connect_mac not run (prompt expired). Each ran in a transaction that could not be saved.
+- Tester on `66e684b`: FAIL. `npm test` 175/175. Nothing merged.
+
 ## Merged
 
 | Job | Commit | Tester | Reviewer |
@@ -141,9 +145,11 @@ The steps by hand are in [`../../WALKTHROUGH.md`](../../WALKTHROUGH.md), section
 
 ## Needs you
 
-1. Before the first helper start after job 03: add `RUNVIA_MAIN_FOLDER=/Users/dheerajtp/ruveta` to `.env`. Without it the helper stops with a message.
-2. Restart the helper once the work is merged.
-3. Accept the Supabase confirmation prompts when the database step is run again. Until then nothing can be tested for real or merged.
-4. Keep or change the retry numbers in the app (not yet approved): a start send is tried 3 times, 500 ms apart, with no retry after 10 s.
-
-Already approved: testing and applying the migration, made-up accounts on the hosted server, small real tasks for the final check using this Mac's own connection, and copying `.env` into worktrees unread.
+1. Fix, then review and test again: on New project, the Mac's old error stays on screen beside a newer name check, so two messages run together.
+2. A real Claude task is not yet proven from the app: the test helper's temporary home had no Claude login.
+3. Yes needed to edit an existing test: scope the last check in `supabase/tests/task_entries.test.sql` to its own test task.
+4. Decide the trust wording: it says a folder "has its own settings that can run commands" even when the folder is empty.
+5. Add `RUNVIA_MAIN_FOLDER=/Users/dheerajtp/ruveta` to `.env` before starting the merged helper.
+6. Run `connect_mac.test.sql` again with someone at the screen.
+7. Not checked by the tester: over-limit request, Deny, full view closing when answered elsewhere, long question, awake hold on the charger and after a forced close, replaced folder, repeated send, stranger access from the app, comparison with drawings.
+8. The tester left one made-up `tester.*@example.com` account with a few tasks on the hosted project. Removing it needs a yes.
