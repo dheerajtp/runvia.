@@ -78,6 +78,18 @@ export function findProject(main: string, name: string) {
   return dirname(project) === main ? project : null;
 }
 
+/** The names the app may offer as a main folder: the real folders directly in the home folder. */
+export const homeFolders = () => listProjects(real(homedir())).filter((name) => name !== 'Library');
+
+/** The real path of a folder in `homeFolders`, or null. */
+export function findHomeFolder(name: string) {
+  try {
+    return homeFolders().includes(name) ? findProject(real(homedir()), name) : null;
+  } catch {
+    return null; // cannot be read now
+  }
+}
+
 /** Makes one empty folder. Null when done, else why not. */
 export function createProject(main: string, name: string) {
   if (!listable(name) || /[/\\:]/.test(name) || name !== name.trim()) return 'bad_name';
