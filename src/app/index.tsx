@@ -24,9 +24,8 @@ export default function Home() {
   const pairing = usePairingCode(unpaired);
   return (
     <ScreenFrame
-      title={unpaired ? 'Connect your Mac' : 'Runvia'}
+      title={unpaired ? 'Connect your Mac' : undefined}
       line={unpaired ? 'You do this once.' : 'Start coding. Walk away. Stay in control.'}
-      showBrand={unpaired}
       busy={account.busy || computer.loading || pairing.busy}>
       <ErrorMessage message={computer.error ?? (unpaired ? pairing.error : null)} />
       {unpaired && (
