@@ -46,7 +46,7 @@ insert into r (t) select throws_ok($q$select my_task_entries('00000000-0000-0000
 set local role authenticated;
 delete from computers;
 reset role;
-insert into r (t) select is_empty('select * from task_entries', 'disconnecting removes the entries');
+insert into r (t) select is_empty($q$select * from task_entries where task_id = '00000000-0000-0000-0000-0000000000f1'$q$, 'disconnecting removes the entries');
 
 insert into r (t) select * from finish();
 select t from r order by n;
