@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "958887041137",
+    "project_id": "runvia-alerts-6338x",
+    "storage_bucket": "runvia-alerts-6338x.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:958887041137:android:905002ef018f82f978a3d0",
+        "android_client_info": {
+          "package_name": "co.corivance.runvia"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBPUwyEN9YzJl6n-qcuVFT5d9HNRivvdLg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

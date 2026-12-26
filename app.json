@@ -14,7 +14,13 @@
       "expo-notifications"
     ],
     "android": {
-      "package": "co.corivance.runvia"
+      "package": "co.corivance.runvia",
+      "googleServicesFile": "./google-services.json"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2937960c-f7c0-47a2-a285-f3e40a7831fb"
+      }
     }
   }
 }
