@@ -21,9 +21,12 @@ export function MainButton({ title, busy, onPress, quiet, danger, disabled }: Pr
         styles.button,
         { borderColor: quiet && (!hovered || off) ? theme.border : danger ? theme.error : theme.primary, outlineColor: theme.primary, outlineOffset: 2 },
         !quiet && { backgroundColor: danger ? theme.error : hovered && !off ? theme.primaryHover : theme.primary },
-        off && styles.busy,
+        busy && !disabled && styles.busy,
+        // Off for a reason, not loading: greyed but readable, as in drawing 06.
+        disabled && { borderColor: theme.border },
+        disabled && !quiet && { backgroundColor: theme.surfaceElevated, borderColor: theme.surfaceElevated },
       ]}>
-      <Text style={[styles.title, { color: quiet ? (danger ? theme.error : theme.textPrimary) : theme.onPrimary }]}>{title}</Text>
+      <Text style={[styles.title, { color: disabled ? theme.textSecondary : quiet ? (danger ? theme.error : theme.textPrimary) : theme.onPrimary }]}>{title}</Text>
     </Pressable>
   );
 }
