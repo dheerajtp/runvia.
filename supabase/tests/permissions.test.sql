@@ -18,7 +18,7 @@ values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","is_anonymous":true}';
 select ask_permission('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1', 'Run this?', 'npm test');
-select ask_permission('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000f1', 'Run this?', repeat('a', 9000));
+select ask_permission('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000f1', 'Run this?', repeat('a', 90000));
 insert into r (t) select is(answer_permission('00000000-0000-0000-0000-0000000000e1', 'allow'), false, 'the helper cannot approve its own request');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated","is_anonymous":true}';
