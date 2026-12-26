@@ -53,7 +53,7 @@ Already made; do not revisit.
 - [x] 03 — Database: ask for another main folder
 - [x] 04 — Helper: the "yes" on the Mac
 - [x] 05 — App: change main folder
-- [ ] 06 — Docs and walk-through
+- [x] 06 — Docs and walk-through
 
 ## Dependencies
 
