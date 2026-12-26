@@ -161,6 +161,41 @@ it('keeps one id per folder until it has an answer', async () => {
   expect(sent(1).request).not.toBe(sent(0).request);
 });
 
+it('forgets a lost id once another request has taken the row', async () => {
+  mockRow = row({ request: 'old', wanted: 'Desktop', state: 'yes' });
+  mockSend.mockRejectedValue(new Error('network'));
+  await open();
+  await choose('Developer');
+  await press('Change');
+  await poll();
+  await press('Change');
+  expect(sent(1)).toEqual(sent(0));
+  mockRow = row({ request: 'other', wanted: 'Desktop', state: 'yes' });
+  await poll();
+  await press('Change');
+  expect(sent(2).request).not.toBe(sent(0).request);
+});
+
+it('forgets a lost id, and ignores its answer, after a newer send is confirmed', async () => {
+  mockSend.mockRejectedValueOnce(new Error('network'));
+  await open();
+  await choose('Developer');
+  await press('Change');
+  await choose('Desktop');
+  await press('Change');
+  // A read that still shows the older request.
+  mockRow = row({ request: sent(0).request, wanted: 'Developer', state: 'yes' });
+  await poll();
+  expect(screen.getByText('Type yes on your computer')).toBeOnTheScreen();
+  expect(screen.queryByText('Changed')).not.toBeOnTheScreen();
+  mockRow = row({ request: sent(1).request, wanted: 'Desktop', state: 'no' });
+  await poll();
+  await press('Try again');
+  await choose('Developer');
+  await press('Change');
+  expect(sent(2).request).not.toBe(sent(0).request);
+});
+
 it('does not blame the helper while the Mac is not known to be online', async () => {
   mockUnknown = true;
   mockRow = restarted();

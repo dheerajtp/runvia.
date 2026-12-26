@@ -20,7 +20,7 @@ export function useMainFolder() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  // One id for each folder that has no definite answer yet, so it cannot be asked twice.
+  // One id for each folder whose send was never confirmed, so pressing again cannot ask twice.
   const [ids, setIds] = useState<ReadonlyMap<string, string>>(new Map());
   // The request whose outcome this visit shows: one it sent, or saw waiting.
   const [followed, setFollowed] = useState<Followed | null>(null);
@@ -40,13 +40,12 @@ export function useMainFolder() {
     const seenWaiting = state === 'waiting' && (!followed || followed.misses >= trustAfter);
     if (id && (id === followed?.id || mine || seenWaiting)) {
       setFollowed({ id, wanted: data?.wanted ?? '', state, misses: trustAfter });
-      if (mine) {
-        setProblem(null);
-        if (state !== 'waiting') setIds(new Map([...ids].filter(([, kept]) => kept !== id)));
-      }
+      if (mine) setProblem(null);
     } else if (followed && followed.misses < trustAfter) {
       setFollowed({ ...followed, misses: followed.misses + 1 });
     }
+    // Another request in the row replaced what was sent before: its id would never be asked about again.
+    if (id && id !== answer?.request) setIds(new Map());
     if (chosen && choices && !choices.includes(chosen)) setChosen(null);
   }
 
@@ -69,8 +68,12 @@ export function useMainFolder() {
       setIds((kept) => new Map(kept).set(chosen, id));
       const refused = await sendMainFolder(id, chosen);
       if (refused) setProblem(refused);
-      // An answer that already came in while sending is kept.
-      else setFollowed((seen) => (seen?.id === id ? seen : { id, wanted: chosen, state: null, misses: 0 }));
+      else {
+        // This replaced every earlier send, so none of their ids or answers count any more.
+        setIds(new Map());
+        // An answer that already came in while sending is kept.
+        setFollowed((seen) => (seen?.id === id ? seen : { id, wanted: chosen, state: null, misses: 0 }));
+      }
     } catch {
       setProblem('Something went wrong. Try again.');
     }
