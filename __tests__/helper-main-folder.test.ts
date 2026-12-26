@@ -67,6 +67,7 @@ it('changes nothing on an empty answer when a change is optional', async () => {
   const ask = typing(' ');
   expect(await askMainFolder({ ask, say: () => {} }, { optional: true })).toBeUndefined();
   expect(ask).toHaveBeenCalledTimes(1);
+  expect(ask.mock.calls[0][0]).toContain('press Enter to keep the current one');
 });
 
 it('offers the change only when it can be made, and asks on afterwards', async () => {

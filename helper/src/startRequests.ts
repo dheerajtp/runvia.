@@ -52,7 +52,8 @@ export async function startRequests(client: SupabaseClient, folder: () => string
     try {
       main = mainFolder(chosen);
     } catch (error) {
-      say((error as Error).message); // once per request; the app points the owner to this window
+      // once per request; the app points the owner to this window
+      say(`${(error as Error).message} To choose another one, type main at the "Project folder" question in this window.`);
       return refuse('main_folder');
     }
     if (request.tool === null) {

@@ -29,7 +29,7 @@ function holdsHome(main: string) {
 
 /** Where the main folder really is. Throws in plain words when it cannot be used. */
 export function mainFolder(path: string) {
-  const refuse = (why: string) => new Error(`Your main folder ${why}. Type main in this window to choose another one.`);
+  const refuse = (why: string) => new Error(`Your main folder ${why}.`);
   if (!isAbsolute(path)) throw refuse('must be a full path, starting with /');
   let main: string;
   try {

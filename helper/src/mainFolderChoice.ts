@@ -30,7 +30,8 @@ export function mainFolderStore(path: string) {
 /** Asks until a folder can be used and gives its real path. With `optional`, an empty answer gives nothing. */
 export async function askMainFolder({ ask, say }: Talk, { optional = false } = {}) {
   for (;;) {
-    const typed = typedPath(await ask('Main folder, the one that holds your projects (type its path, or drag it here): '));
+    const keep = optional ? '; press Enter to keep the current one' : '';
+    const typed = typedPath(await ask(`Main folder, the one that holds your projects (type its path, or drag it here${keep}): `));
     if (!typed) {
       if (optional) return undefined;
       continue;
