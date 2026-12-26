@@ -119,6 +119,7 @@ The steps by hand are in [`../../WALKTHROUGH.md`](../../WALKTHROUGH.md), section
 | 03 app | ee4fce0, fix e0fa80d | PASS at 5bbf404 | PASS |
 | 04 docs | bc72163, 5bbf404 | PASS at 5bbf404 | PASS (5bbf404: tester) |
 | 05 settings | 22c1874 | PASS at 5bbf404 | PASS |
+| 06 build fix (version pins) | 13068ca | PASS (web only) | PASS |
 
 ## Needs you
 
