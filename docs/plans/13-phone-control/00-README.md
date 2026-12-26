@@ -62,8 +62,8 @@ Already made; do not revisit.
 - [x] 03 — Helper: awake on the charger, main folder, start and create
 - [x] 04 — App: new task, trust question, new project
 - [x] 05 — Docs and walk-through
-- [ ] A — Fix New project message and trust wording
-- [ ] B — Scope the task entries database check
+- [x] A — Fix New project message and trust wording
+- [x] B — Scope the task entries database check
 
 ## Dependencies
 
@@ -142,6 +142,8 @@ The steps by hand are in [`../../WALKTHROUGH.md`](../../WALKTHROUGH.md), section
 
 - Third run, 2026-12-26, hard stop 13:30 IST. Owner approved: job A (New project message, trust wording), job B (scope the last check in `supabase/tests/task_entries.test.sql` to its own test task), job C (test the unchecked items, design check), deleting the tester account and its tasks after testing, and the owner's own phone try before the merge.
 - Trust wording: "{folder} may have its own settings that can run commands on your Mac without asking you. Say yes only if you made this project or know who did." (the "We only ask once." sentence stays).
+
+- Third run: A and B reviewed and combined (`npm test` 180/180). task_entries 10/10 and connect_mac 12/12 on hosted, rolled back.
 
 ## Merged
 
