@@ -16,15 +16,35 @@ type Props = {
   onChoose: (name: string) => void;
   noMatch: boolean;
   busy: boolean;
+  label?: string;
+  loading?: string;
+  waiting?: string;
+  empty?: string;
+  canCreate?: boolean;
 };
 
 /** The projects on the Mac, one of them chosen, and the way to make a new one. */
-export function FolderPicker({ folders, listed, error, query, onQuery, chosen, onChoose, noMatch, busy }: Props) {
+export function FolderPicker({
+  folders,
+  listed,
+  error,
+  query,
+  onQuery,
+  chosen,
+  onChoose,
+  noMatch,
+  busy,
+  label = 'Project',
+  loading = 'Loading your projects…',
+  waiting = 'Waiting for your Mac to send its projects. If this stays, restart the helper.',
+  empty = 'No projects yet. Press + New project to make one.',
+  canCreate = true,
+}: Props) {
   const theme = useTheme();
-  const note = listed === undefined ? (error ? null : 'Loading your projects…')
-    : listed === null ? 'Waiting for your Mac to send its projects. If this stays, restart the helper.'
+  const note = listed === undefined ? (error ? null : loading)
+    : listed === null ? waiting
     : noMatch ? 'No folder matches.'
-    : !folders?.length ? 'No projects yet. Press + New project to make one.'
+    : !folders?.length ? empty
     : null;
   return (
     <View style={[styles.picker, { backgroundColor: theme.surface }]}>
@@ -41,7 +61,7 @@ export function FolderPicker({ folders, listed, error, query, onQuery, chosen, o
       <ErrorMessage message={error} />
       {note && <Text style={[styles.note, { color: theme.textSecondary }]}>{note}</Text>}
       {/* shortcut: every row is drawn; make it a FlatList if a Mac ever has hundreds of projects. */}
-      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={styles.folders} accessibilityRole="radiogroup" aria-label="Project">
+      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={styles.folders} accessibilityRole="radiogroup" aria-label={label}>
         {folders?.map((name) => (
           <Pressable
             key={name}
@@ -59,11 +79,13 @@ export function FolderPicker({ folders, listed, error, query, onQuery, chosen, o
           </Pressable>
         ))}
       </ScrollView>
-      <View style={[styles.foot, { borderTopColor: theme.border }]}>
-        <NavLink href="/new-project" busy={busy} style={styles.newProject}>
-          + New project
-        </NavLink>
-      </View>
+      {canCreate && (
+        <View style={[styles.foot, { borderTopColor: theme.border }]}>
+          <NavLink href="/new-project" busy={busy} style={styles.newProject}>
+            + New project
+          </NavLink>
+        </View>
+      )}
     </View>
   );
 }
