@@ -31,6 +31,8 @@ export default function Layout() {
           <Stack.Screen name="index" />
           <Stack.Screen name="mac" />
           <Stack.Screen name="task/[id]" />
+          <Stack.Screen name="new-task" />
+          <Stack.Screen name="new-project" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" />
