@@ -4,7 +4,7 @@ create temp table r (n serial, t text);
 grant all on r to authenticated, anon;
 grant usage on sequence r_n_seq to authenticated, anon;
 
-insert into r (t) select plan(69);
+insert into r (t) select plan(82);
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'pgtap-owner@example.com', false),
   ('00000000-0000-0000-0000-00000000000b', 'pgtap-stranger@example.com', false),
@@ -47,6 +47,8 @@ insert into r (t) select is_empty('select * from take_start_request()', 'a stran
 insert into r (t) select is(publish_folders('["x"]'), false, 'a stranger cannot publish');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated","is_anonymous":true}';
 insert into r (t) select is_empty('select * from take_start_request()', 'another helper takes nothing');
+insert into r (t) select is(send_start_request('00000000-0000-0000-0000-0000000000e3', 'api'), 'invalid', 'another helper cannot send');
+insert into r (t) select is_empty($q$select * from my_start_request('00000000-0000-0000-0000-0000000000e1')$q$, 'another helper reads no request');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","is_anonymous":true}';
 insert into r (t) select is(send_start_request('00000000-0000-0000-0000-0000000000e3', 'api'), 'invalid', 'the helper cannot send');
 insert into r (t) select is_empty($q$select * from my_start_request('00000000-0000-0000-0000-0000000000e1')$q$, 'the helper cannot read it as the owner');
@@ -101,7 +103,14 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","r
 insert into r (t) select is_empty('select * from take_start_request()', 'but does not start it again');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 insert into r (t) select is(send_start_request('00000000-0000-0000-0000-0000000000e6', 'api', 'codex', 'Next'), null, 'an expired request does not block a new one');
-insert into r (t) select is_empty($q$select * from my_start_request('00000000-0000-0000-0000-0000000000e5')$q$, 'and is cleared by it');
+insert into r (t) select results_eq($q$select * from my_start_request('00000000-0000-0000-0000-0000000000e5')$q$, $q$values ('failed', 'no_answer', null::uuid)$q$, 'and still reads as not answered');
+insert into r (t) select is(send_start_request('00000000-0000-0000-0000-0000000000e5', 'api', 'codex', 'Late'), null, 'its id sent again after a newer one counts as sent');
+reset role;
+insert into r (t) select is((select prompt from start_requests where id = '00000000-0000-0000-0000-0000000000e5'), null, 'its prompt is gone');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","is_anonymous":true}';
+insert into r (t) select results_eq('select id from take_start_request()', $q$values ('00000000-0000-0000-0000-0000000000e6'::uuid)$q$, 'the helper gets only the newer one');
+insert into r (t) select is_empty('select * from take_start_request()', 'and never the expired one');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","is_anonymous":true}';
 insert into r (t) select is(publish_folders('{"a":1}'), false, 'a list that is no array is refused');
@@ -110,8 +119,10 @@ insert into r (t) select is(publish_folders('["api", 1]'), false, 'only names ar
 insert into r (t) select is(publish_folders('[["api"]]'), false, 'also not lists of names');
 insert into r (t) select is(publish_folders(jsonb_build_array(repeat('a', 50001))), false, 'a list that is too long is refused');
 insert into r (t) select is(publish_folders('["api", "web"]'), true, 'the helper publishes');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated","is_anonymous":true}';
+select publish_folders('["zz"]');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
-insert into r (t) select results_eq('select folders from computers', $q$values ('["api", "web"]'::jsonb)$q$, 'the owner reads the names');
+insert into r (t) select results_eq('select folders from computers', $q$values ('["api", "web"]'::jsonb)$q$, 'the owner reads the names, not those of another helper');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}';
 insert into r (t) select is_empty($q$select * from computers where name = 'Test Mac'$q$, 'a stranger cannot read the names');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated","is_anonymous":true}';
@@ -132,10 +143,27 @@ insert into r (t) select is(answer_question('00000000-0000-0000-0000-0000000000d
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","is_anonymous":true}';
 select stop_leftover_tasks();
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
-insert into r (t) select is_empty($q$select * from my_start_request('00000000-0000-0000-0000-0000000000e6')$q$, 'a helper restart clears requests');
-insert into r (t) select results_eq('select folders from computers', 'values (null::jsonb)', 'and the names');
+insert into r (t) select results_eq($q$select * from my_start_request('00000000-0000-0000-0000-0000000000e6')$q$, $q$values ('failed', 'no_answer', null::uuid)$q$, 'a helper restart ends a taken request');
+insert into r (t) select results_eq('select folders from computers', 'values (null::jsonb)', 'and clears the names');
+insert into r (t) select is(send_start_request('00000000-0000-0000-0000-0000000000e6', 'api', 'codex', 'Next'), null, 'the id of a taken request sent again after a restart counts as sent');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","is_anonymous":true}';
+insert into r (t) select is_empty('select * from take_start_request()', 'but does not start it again');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+insert into r (t) select is(send_start_request('00000000-0000-0000-0000-0000000000e7', 'api', 'codex', 'Again'), null, 'a restart leaves room for a new request');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","is_anonymous":true}';
+select stop_leftover_tasks();
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+insert into r (t) select results_eq($q$select * from my_start_request('00000000-0000-0000-0000-0000000000e7')$q$, $q$values ('failed', 'no_answer', null::uuid)$q$, 'a helper restart ends a waiting request');
+insert into r (t) select is(send_start_request('00000000-0000-0000-0000-0000000000e7', 'api', 'codex', 'Again'), null, 'its id sent again counts as sent');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","is_anonymous":true}';
+insert into r (t) select is_empty('select * from take_start_request()', 'and it is not started either');
+reset role;
+insert into r (t) select is((select count(*)::int from start_requests where owner_id = '00000000-0000-0000-0000-00000000000a' and prompt is not null), 0, 'no prompt of an ended request is kept');
+set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000e","role":"authenticated"}';
 insert into r (t) select results_eq($q$select * from my_start_request('00000000-0000-0000-0000-0000000000e4')$q$, $q$values ('waiting', null::text, null::uuid)$q$, 'the request of another owner stays');
+delete from computers;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 delete from computers;
 reset role;
 insert into r (t) select is_empty('select * from start_requests', 'disconnecting clears requests');

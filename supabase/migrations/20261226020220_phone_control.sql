@@ -52,7 +52,8 @@ $$;
 -- Names of the projects on the Mac, never paths. Null until the helper has published them.
 alter table public.computers add column folders jsonb check (jsonb_typeof(folders) = 'array');
 
--- What the phone asks the Mac to start or create. No policy and no grant: only the functions below reach it.
+-- What the phone asks the Mac to start or create. Rows go only when the Mac is disconnected: a deleted id could start twice.
+-- No policy and no grant: only the functions below reach it.
 create table public.start_requests (
   id uuid primary key, -- chosen by the app, so a retry cannot start it twice
   owner_id uuid not null references public.computers (owner_id) on delete cascade,
@@ -92,8 +93,9 @@ begin
   if request_owner is not null then return 'invalid'; end if;
   if coalesce(mac.last_seen_at <= now() - make_interval(secs => settings.offline_after_seconds), true) then return 'offline'; end if;
 
-  delete from public.start_requests r
-  where r.owner_id = mac.owner_id and r.id <> request
+  -- One the Mac never answered must not hold up a new one.
+  update public.start_requests r set state = 'failed', error = 'no_answer', prompt = null
+  where r.owner_id = mac.owner_id and r.state in ('waiting', 'taken')
     and r.created_at <= now() - make_interval(secs => settings.start_request_seconds);
   insert into public.start_requests (id, owner_id, folder, tool, prompt, trust)
   values (request, mac.owner_id, send_start_request.folder, send_start_request.tool, send_start_request.prompt, send_start_request.trust)
@@ -155,7 +157,7 @@ language sql security definer set search_path = '' as $$
       or exists (select 1 from public.tasks t where t.id = finish_start_request.task and t.owner_id = r.owner_id));
 $$;
 
--- As before, and no request or folder list survives a restart.
+-- As before, and a restart ends open requests and clears the folder list.
 create or replace function public.stop_leftover_tasks() returns void
 language sql security definer set search_path = '' as $$
   update public.tasks t set status = 'stopped', updated_at = now()
@@ -166,8 +168,9 @@ language sql security definer set search_path = '' as $$
   update public.tasks t set can_follow_up = false
   from public.computers c
   where t.owner_id = c.owner_id and c.helper_id = auth.uid() and t.can_follow_up;
-  delete from public.start_requests r using public.computers c
-  where r.owner_id = c.owner_id and c.helper_id = auth.uid();
+  update public.start_requests r set state = 'failed', error = 'no_answer', prompt = null
+  from public.computers c
+  where r.owner_id = c.owner_id and c.helper_id = auth.uid() and r.state in ('waiting', 'taken');
   update public.computers set folders = null where helper_id = auth.uid();
 $$;
 
