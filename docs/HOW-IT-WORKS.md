@@ -30,7 +30,7 @@ Sign in, then run `npm run helper` and type in the code the app shows. Keep it r
 
 ## Start a task
 
-From the phone or web: press "New task" on Home (it is off while your Mac is offline, with the reason shown). Find a project by typing part of its name in "Find a folder", choose Claude Code or Codex, type what it should do, then press Start. The app waits for your Mac's answer and then opens the task. Leaving that page does not cancel the request. If the Mac does not answer in time, the app says so: look at your tasks before you try again, because a request is never started twice.
+From the phone or web: press "New task" on Home (it is off while your Mac is offline, with the reason shown). Find a project by typing part of its name in "Find a folder", choose Claude Code or Codex, type what it should do, then press Start. The app waits for your Mac's answer and then opens the task. Leaving that page does not cancel the request. If the Mac does not answer in time, the app says so. The Mac may still have started the task, so look at your tasks before you try again: trying again could start a second task.
 
 To make a new project, press "+ New project" on New task and type a folder name. The name can be 1 to 100 characters, with no `/`, `\` or `:`, no dot at the start, no space at either end, and no hidden or control characters. The Mac makes one empty folder in the main folder, and the app returns to New task with it chosen. A name that already exists, also in other capitals, is refused and nothing changes.
 
@@ -46,14 +46,14 @@ A request from Claude shows at most 8 lines and 250 characters on its card, with
 
 A project's own settings (and its `CLAUDE.md`, or `AGENTS.md` for Codex) can run commands without asking, so Runvia asks once for each project and tool. From the phone, the question is "Use this project's settings?": "Yes, trust and use them" uses them, "No, start without them" starts the task without them, and Cancel starts nothing. From the helper window, type `y` or `yes` to trust, or `n` or `no` to refuse. Any other answer means not trusted this time only, and it is not saved. A saved answer always wins over what the phone sends. A missing or unreadable answer is never taken as yes, so you are asked again.
 
-Answers are kept in `~/.runvia/trust.json`, readable by your Mac user only. A yes also covers later changes to those settings, so a task that edits them is trusted too. If a project folder is replaced, it is asked again. To change an answer, delete `~/.runvia/trust.json` and restart the helper.
+The Mac reads its saved answers from `~/.runvia/trust.json`, readable by your Mac user only. An answer given from the phone is also recorded on Supabase with its request. A yes also covers later changes to those settings: edited settings are trusted too. If a project folder is replaced, it is asked again. To change an answer, delete `~/.runvia/trust.json` and restart the helper.
 
 ## What Supabase keeps
 
-- The names of your projects, never their paths.
-- A new task's text, until the Mac takes it. If the Mac never takes it, the text is removed when the helper restarts, or when a later request is sent after this one has timed out.
+- The names of your projects and the folder names of start requests, never paths.
+- A new task's text is kept until the Mac takes it. If the Mac never takes it, the text is removed when the helper restarts, or when a later request is sent after this one has timed out. The first 100 characters of the text stay as the task's title until the Mac is disconnected.
 - Each start or create request's folder name, tool and trust answer. These rows are kept until the Mac is disconnected.
-- Trust answers stay on your Mac, not on Supabase.
+- A task's activity, its commands, permission requests, questions and your answers. These can contain full paths, for example in a command.
 
 ## Stay awake
 
@@ -69,7 +69,7 @@ With the charger connected, the Mac stays awake while the helper runs, even with
 ## When something breaks
 - "Missing setting": a line is missing from `.env`.
 - "Your Mac cannot use its main folder": check `RUNVIA_MAIN_FOLDER` in `.env`, then restart the helper.
-- "Your Mac did not answer in time": look at your tasks before you try again. A request is never started twice.
+- "Your Mac did not answer in time": the Mac may still have started the task. Look at your tasks before you try again, because trying again could start a second task.
 - "There are too many folders in your main folder to show in the app" (helper window): the app cannot list them, so keep fewer folders in the main folder.
 - Screen will not load: the port may be taken, so use `npm start -- --port 8190`.
 - Anything else: `npm test` points to the file.
