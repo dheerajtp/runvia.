@@ -78,7 +78,7 @@ Use a throwaway home folder again: put two folders in it, `Projects` and `Other`
 | 8 | Pick `Projects`, press Change twice quickly | "Type yes on your computer"; the helper asks once and shows the full path |
 | 9 | Type `y` in the helper | The helper says "Nothing changed."; the app shows "Not changed"; still using `Other` |
 | 10 | Ask again and type `yes` | "Changed" in the app; New task lists the project in `Projects` |
-| 11 | In the helper, start a task and stop at "What should Claude do?"; ask for `Other` from the app | The app says "Waiting". The helper asks about it only when it is back at "Project folder for a new task" |
+| 11 | In the helper, start a task and stop at "What should Claude do?"; ask for `Other` from the app; then press Enter with nothing typed | The app says "Waiting". The helper is back at "Project folder for a new task" and shows the full path of `Other` with "Type yes to change it" |
 | 12 | Leave that question alone for 10 minutes | The helper says "That request has ended. Nothing changed."; the app says "Nobody typed yes on your Mac in time." |
 | 13 | Ask again, turn off the Mac's network, type `yes` | The helper says "That request has ended, or there was no connection. Nothing changed." |
 | 14 | Close the helper and wait 90 seconds | Change is off, with the reason |
