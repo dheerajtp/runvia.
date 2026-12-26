@@ -24,7 +24,7 @@ Use a new email each time, and do the steps in order.
 
 ## 2. Control more from the phone
 
-Make a throwaway home folder, with a folder `Projects` in it that holds a few made-up projects. Start the helper with `HOME=<throwaway home> npm run helper`, connect it, and give `Projects` as the main folder when it asks. Your own helper's settings stay untouched; Claude and Codex may ask you to sign in again there. The tasks are real, so keep them small. Do the steps in order.
+Make a throwaway home folder, with a folder `Projects` in it that holds a few made-up projects. Start the helper with `HOME=<throwaway home> npm run helper`, connect it, and give `Projects` as the main folder when it asks. Do the same as in section 4 about `RUNVIA_MAIN_FOLDER`, or the helper uses that folder without asking. Your own helper's settings stay untouched; Claude and Codex may ask you to sign in again there. The tasks are real, so keep them small. Do the steps in order.
 
 | # | Do | You should see |
 | --- | --- | --- |
@@ -68,19 +68,19 @@ Use a throwaway home folder again: put two folders in it, `Projects` and `Other`
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 1 | Open the app signed out, then on the connect page, then on Home, in dark and light | The runvia logo at the top left, with no box around it; the icon in the browser tab |
-| 2 | Start the helper | It asks for your main folder |
-| 3 | Type `/`, then `Projects` without a full path | A plain reason each time, and the question again |
+| 1 | Open the app signed out, then on the connect page, then on Home, in dark and light | The Runvia logo at the top left, with no box around it; the Runvia icon in the browser tab |
+| 2 | Start the helper | It asks: "Main folder, the one that holds your projects" |
+| 3 | Type `/`, then `Projects` without a full path | A plain reason each time (for example "must be a full path"), and the question again |
 | 4 | Drag the `Projects` folder into the window, press Enter, connect the Mac | The helper is ready; New task lists the project in `Projects` |
 | 5 | Close the helper and start it again | It does not ask for the main folder |
-| 6 | At "Project folder", type `main` and give `Other` | New task lists the project in `Other`, without a restart |
+| 6 | At "Project folder for a new task", type `main` and give `Other` | New task lists the project in `Other`, without a restart |
 | 7 | In the app: Your Mac, "Change main folder" | "Now using Other"; the list shows `Other` and `Projects`, not the file, the hidden folder or `Library` |
 | 8 | Pick `Projects`, press Change twice quickly | "Type yes on your computer"; the helper asks once and shows the full path |
-| 9 | Type `y` in the helper | "Not changed" in the app; still using `Other` |
+| 9 | Type `y` in the helper | The helper says "Nothing changed."; the app shows "Not changed"; still using `Other` |
 | 10 | Ask again and type `yes` | "Changed" in the app; New task lists the project in `Projects` |
-| 11 | In the helper, start a task and stop at "What should Claude do?"; ask for `Other` from the app | The question about the folder waits until you have finished there |
-| 12 | Leave that question alone for 10 minutes | It closes in the helper; "Nobody typed yes on your Mac in time." in the app |
-| 13 | Ask again, turn off the Mac's network, type `yes` | The helper says nothing changed |
+| 11 | In the helper, start a task and stop at "What should Claude do?"; ask for `Other` from the app | The app says "Waiting". The helper asks about it only when it is back at "Project folder for a new task" |
+| 12 | Leave that question alone for 10 minutes | The helper says "That request has ended. Nothing changed."; the app says "Nobody typed yes on your Mac in time." |
+| 13 | Ask again, turn off the Mac's network, type `yes` | The helper says "That request has ended, or there was no connection. Nothing changed." |
 | 14 | Close the helper and wait 90 seconds | Change is off, with the reason |
 | 15 | Android phone with the new APK: look at the app icon | The "r." logo, not cut off |
 | 16 | Close the app and cause a request (section 3, step 3) | An alert with a small "r." mark, not a square |
