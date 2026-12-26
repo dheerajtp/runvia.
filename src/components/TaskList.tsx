@@ -18,7 +18,7 @@ export function TaskList({ online }: { online: boolean }) {
       {!online && !!(groups?.waiting.length || groups?.working.length) && (
         <Text style={note}>Your Mac is offline, so these may be out of date.</Text>
       )}
-      {empty && <Text style={note}>No tasks yet. Start one on your Mac, in the window where you ran npm run helper.</Text>}
+      {empty && <Text style={note}>No tasks yet. Press New task to start one.</Text>}
       {groups && (
         <>
           <TaskGroup title={`Waiting for you (${groups.waiting.length})`} tasks={groups.waiting} />

@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AccountCard } from '@/components/AccountCard';
 import { ComputerStatus } from '@/components/ComputerStatus';
@@ -10,11 +10,16 @@ import { ScreenFrame } from '@/components/ScreenFrame';
 import { TaskList } from '@/components/TaskList';
 import { useAccount } from '@/hooks/useAccount';
 import { useComputer } from '@/hooks/useComputer';
+import { useOpenNewTask } from '@/hooks/useOpenNewTask';
 import { usePairingCode } from '@/hooks/usePairingCode';
+import { fonts } from '@/theme/fonts';
+import { useTheme } from '@/theme/useTheme';
 
 export default function Home() {
+  const theme = useTheme();
   const account = useAccount();
   const computer = useComputer();
+  const openNewTask = useOpenNewTask();
   const unpaired = computer.computer === null;
   const pairing = usePairingCode(unpaired);
   return (
@@ -38,6 +43,12 @@ export default function Home() {
       {computer.computer && (
         <>
           <MacPill computer={computer.computer} />
+          <View style={styles.newTask}>
+            <MainButton title="New task" busy={false} disabled={!computer.computer.online} onPress={openNewTask} />
+          </View>
+          {!computer.computer.online && (
+            <Text style={[styles.offline, { color: theme.error }]}>Your Mac is offline, so you can&apos;t send answers or start tasks. Wake it to continue.</Text>
+          )}
           <TaskList online={computer.computer.online} />
         </>
       )}
@@ -52,4 +63,6 @@ export default function Home() {
 const styles = StyleSheet.create({
   waiting: { alignItems: 'center', marginBottom: 16 },
   renew: { marginBottom: 16 },
+  newTask: { marginTop: 16 },
+  offline: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, marginTop: 12 },
 });

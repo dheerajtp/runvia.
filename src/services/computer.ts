@@ -14,6 +14,16 @@ export async function readComputer(): Promise<{ computer: Computer | null } | { 
   }
 }
 
+/** Names of the projects on the Mac. Null until the Mac has sent its list. */
+export async function readFolders(): Promise<{ data: string[] | null } | { message: string }> {
+  try {
+    const { data, error } = await supabase.from('computers').select('folders').maybeSingle();
+    return error ? { message: failed } : { data: (data?.folders ?? null) as string[] | null };
+  } catch {
+    return { message: failed };
+  }
+}
+
 export async function disconnectComputer(): Promise<string | null> {
   try {
     // The database lets a person delete only their own; the filter is there because a delete needs one.
