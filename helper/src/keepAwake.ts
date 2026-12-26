@@ -17,3 +17,12 @@ export function keepAwake(say: (line: string) => void, start = caffeinate) {
     };
   };
 }
+
+const onCharger = () => spawn('caffeinate', ['-s', '-w', String(process.pid)], { stdio: 'ignore' });
+
+/** Keeps the Mac awake for as long as this helper lives; macOS applies -s only while the charger is connected. */
+export function keepAwakeOnCharger(say: (line: string) => void, start = onCharger) {
+  const held = start();
+  held.unref(); // it waits for this helper to end, so the helper must not wait for it
+  held.on('error', () => say('Could not keep this Mac awake on the charger. Change its sleep settings so the app can reach it.'));
+}

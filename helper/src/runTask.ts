@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 import { claudeTurns, type Claude } from './claude.ts';
 import { codexTurns, type Server } from './codex.ts';
-import type { Entry } from './entries.ts';
+import { visible, type Entry } from './entries.ts';
 
 export type { Claude };
 export type Agent = 'claude' | 'codex';
@@ -22,7 +22,15 @@ export type Host = {
   ) => Promise<{ answer: unknown; stopped: boolean; tooLong: boolean }>;
 };
 
-type Task = { prompt: string; folder: string; folderName: string; trusted: boolean; tool?: Agent };
+export type Task = {
+  prompt: string;
+  folder: string;
+  folderName: string;
+  trusted: boolean;
+  tool?: Agent;
+  unchanged?: () => boolean; // checked right before each turn: false when the folder is no longer the one agreed to
+  onStart?: (task: string | null) => void; // its id once the server has it, or null when it could not start
+};
 /** What the owner can still do to a task: stop its current turn, or give it another message. */
 export type Running = { stop: () => void; send: (message: string, body: string) => Promise<void> };
 type Tools = {
@@ -40,16 +48,21 @@ const answerCheckSeconds = 2;
 const words = { working: 'is working', waiting: 'is waiting for an answer', finished: 'finished', stopped: 'stopped' };
 
 /** Runs one task and keeps its status on the server. Approves and answers only what the owner did in the app. */
-export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted, tool = 'claude' }: Task, { claude, codex, env, say, wait, running, hold }: Tools) {
-  const title = prompt.slice(0, 100);
+export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted, tool = 'claude', unchanged, onStart }: Task, { claude, codex, env, say, wait, running, hold }: Tools) {
+  const title = [...prompt].slice(0, 100).join(''); // whole characters, so an emoji is not split
+  const shown = visible(title.replace(/[\n\t]/g, ' ')); // may come from the app: no control codes in this window
   const started = await client.rpc('start_task', { title, folder: folderName, tool });
-  if (started.error || !started.data) return say('Could not start the task. Check your connection, then type it again.');
+  if (started.error || !started.data) {
+    onStart?.(null);
+    return say('Could not start the task. Check your connection, then type it again.');
+  }
+  onStart?.(started.data);
 
   let latest = 'working'; // as the server starts it
   // Retries until the server has it, unless a newer status has taken over.
   const report = async (status: keyof typeof words) => {
     latest = status;
-    say(`"${title}" ${words[status]}.`);
+    say(`"${shown}" ${words[status]}.`);
     while (latest === status && (await client.rpc('set_task_status', { task: started.data, new_status: status })).error) {
       await wait(retrySeconds);
     }
@@ -106,6 +119,7 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
     ended = false;
     const release = hold();
     try {
+      if (unchanged?.() === false) throw new Error('The project folder was moved or replaced, so the task was stopped.');
       finished = await run(text, stopper);
     } catch (error) {
       if (!stopper.signal.aborted) say((error as Error).message);
@@ -140,7 +154,7 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
   });
 
   busy = true;
-  say(`"${title}" ${words.working}.`);
+  say(`"${shown}" ${words.working}.`);
   await turn(prompt);
   busy = false;
 }
