@@ -149,14 +149,14 @@ The steps by hand are in [`../../WALKTHROUGH.md`](../../WALKTHROUGH.md), section
 
 | Job | Commit | Tester | Reviewer |
 | --- | --- | --- | --- |
+| 01 to 05, A, B | 7736b32 | PASS (stand-in backend) | APPROVE |
 
 ## Needs you
 
-1. Fix, then review and test again: on New project, the Mac's old error stays on screen beside a newer name check, so two messages run together.
-2. A real Claude task is not yet proven from the app: the test helper's temporary home had no Claude login.
-3. Yes needed to edit an existing test: scope the last check in `supabase/tests/task_entries.test.sql` to its own test task.
-4. Decide the trust wording: it says a folder "has its own settings that can run commands" even when the folder is empty.
-5. Add `RUNVIA_MAIN_FOLDER=/Users/dheerajtp/ruveta` to `.env` before starting the merged helper.
-6. Run `connect_mac.test.sql` again with someone at the screen.
-7. Not checked by the tester: over-limit request, Deny, full view closing when answered elsewhere, long question, awake hold on the charger and after a forced close, replaced folder, repeated send, stranger access from the app, comparison with drawings.
-8. The tester left one made-up `tester.*@example.com` account with a few tasks on the hosted project. Removing it needs a yes.
+Merged into `main` on 2026-12-26 at the owner's request, without the owner's phone try.
+
+1. A real Claude or Codex task started from the app has not been tried.
+2. Add `RUNVIA_MAIN_FOLDER=/Users/dheerajtp/ruveta` to `.env`, then restart the helper and the app.
+3. Not tested: awake hold on the charger (the Mac was on battery), a real phone, iOS or Android layout.
+4. Design differences from the drawings, left as they are: web code font is Courier; the Mac label sits under the title; desktop Home is one column; the trust Cancel button is blue, not grey.
+5. `__tests__/long-request.test.tsx` failed once while the Mac was very busy and passed on rerun.
