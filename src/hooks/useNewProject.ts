@@ -34,9 +34,9 @@ export function useNewProject() {
 
   function rename(next: string) {
     setName(next);
-    // What the Mac said was about the old name.
-    request.clearError();
+    // A refused name says nothing about the new one.
+    request.clearNameError();
   }
 
-  return { computer, offline, name, setName: rename, create, badName, busy: request.busy, error: invalid ?? request.error };
+  return { computer, offline, name, setName: rename, create, badName, busy: request.busy, error: invalid ? [request.warning, invalid].filter(Boolean).join(' ') : request.error };
 }

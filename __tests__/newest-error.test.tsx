@@ -13,14 +13,16 @@ jest.mock('expo-router', () => ({
 jest.mock('@/components/NavLink', () => ({ NavLink: () => null }));
 jest.mock('@/components/MacPill', () => ({ MacPill: () => null }));
 jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: { name: 'Test Mac', online: true } }) }));
+const mockSend = jest.fn();
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     from: () => ({ select: () => ({ maybeSingle: async () => ({ data: { folders: ['api'] }, error: null }) }) }),
-    rpc: (name: string) => (name === 'send_start_request' ? Promise.resolve({ data: null, error: null }) : { maybeSingle: async () => ({ data: mockState, error: null }) }),
+    rpc: (name: string) => (name === 'send_start_request' ? mockSend() : { maybeSingle: async () => ({ data: mockState, error: null }) }),
   },
 }));
 
 beforeEach(() => {
+  mockSend.mockReset().mockResolvedValue({ data: null, error: null });
   (globalThis as unknown as { expo: { uuidv4: () => string } }).expo.uuidv4 = () => 'id';
 });
 
@@ -52,5 +54,37 @@ it('shows only the new local problem on New task, not the older Mac error', asyn
   await fireEvent.changeText(screen.getByLabelText('What should it do?'), '');
   await fireEvent.press(screen.getByRole('button', { name: 'Start' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Write what it should do.', { exact: true });
+  await view.unmount();
+});
+
+it('keeps a no_answer message while the name is edited', async () => {
+  mockState = { state: 'failed', error: 'no_answer', task_id: null };
+  const view = await render(<NewProject />);
+  await rename('blog');
+  await create();
+  await rename('blog2');
+  expect(screen.getByText('Your Mac did not answer in time. Look at your tasks before you try again.')).toBeOnTheScreen();
+  await view.unmount();
+});
+
+it.each([
+  ['New project', NewProject],
+  ['New task', NewTask],
+])('keeps the double-send warning beside a local problem on %s', async (title, Page) => {
+  mockSend.mockResolvedValue({ data: null, error: { message: 'lost' } });
+  const view = await render(<Page />);
+  if (title === 'New project') {
+    await rename('blog');
+  } else {
+    await fireEvent.press(await screen.findByRole('radio', { name: 'api' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Codex' }));
+    await fireEvent.changeText(screen.getByLabelText('What should it do?'), 'Fix');
+  }
+  const button = title === 'New project' ? 'Create' : 'Start';
+  await fireEvent.press(screen.getByRole('button', { name: button }));
+  await screen.findByText(/did not confirm this/, {}, { timeout: 3000 });
+  await (title === 'New project' ? rename('a/b') : fireEvent.changeText(screen.getByLabelText('What should it do?'), ''));
+  await fireEvent.press(screen.getByRole('button', { name: button }));
+  expect(screen.getByRole('alert')).toHaveTextContent(/did not confirm this.*(folder name cannot|Write what)/);
   await view.unmount();
 });

@@ -30,6 +30,15 @@ export function useStartRequest(onDone: (content: StartContent, taskId: string |
   const ids = useRef(new Map<string, string>());
   // A send that may have arrived: warned about until a send is confirmed.
   const [unsure, setUnsure] = useState(false);
+  const warning = unsure ? startProblem('unanswered', '') : null;
+  // The Mac's last complaint about a name, the only one that editing the name may clear.
+  const nameRefusal = useRef<string | null>(null);
+
+  function refuse(code: string | null, folder: string) {
+    const words = startProblem(code, folder);
+    if (code === 'exists' || code === 'bad_name') nameRefusal.current = words;
+    setError(words);
+  }
 
   async function send(content: StartContent) {
     if (running.current) return;
@@ -62,7 +71,7 @@ export function useStartRequest(onDone: (content: StartContent, taskId: string |
     }
     ids.current.delete(key);
     setAsking(null);
-    setError(startProblem(problem, content.folder));
+    refuse(problem, content.folder);
   }
 
   // Follows the Mac's answer, only while this screen is in front. Leaving does not cancel the request.
@@ -87,7 +96,7 @@ export function useStartRequest(onDone: (content: StartContent, taskId: string |
         setError(null);
         if (state === 'done') onDone(content, task_id);
         else if (code === 'trust_needed' && content.tool) setAsking(content);
-        else setError(startProblem(code, content.folder));
+        else refuse(code, content.folder);
       }
       void look();
       return () => {
@@ -99,12 +108,13 @@ export function useStartRequest(onDone: (content: StartContent, taskId: string |
 
   return {
     busy: sending || !!waiting,
-    error: [unsure && startProblem('unanswered', ''), error].filter(Boolean).join(' ') || null,
+    error: [warning, error].filter(Boolean).join(' ') || null,
+    warning,
     asking,
     send,
-    // Not while a request is out: that message is about it.
-    clearError: () => {
-      if (!running.current) setError(null);
+    // Any other answer may say to look at the tasks first, so it stays.
+    clearNameError: () => {
+      if (!running.current) setError((current) => (current === nameRefusal.current ? null : current));
     },
     answer: (trust: boolean) => {
       if (asking) void send({ ...asking, trust });
@@ -191,7 +201,7 @@ export function useNewTask() {
     locked,
     cannotSend,
     // What is missing now is newer than anything the Mac said before.
-    error: missing ?? request.error,
+    error: missing ? [request.warning, missing].filter(Boolean).join(' ') : request.error,
     asking: request.asking,
     answer: (trust: boolean) => {
       if (!cannotSend) request.answer(trust);
