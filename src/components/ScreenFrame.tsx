@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LoadingOverlay } from '@/components/LoadingOverlay';
 import { fonts } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 
-type Props = { title: string; line: ReactNode; showBrand?: boolean; above?: ReactNode; busy: boolean; pinned?: ReactNode; children: ReactNode };
+type Props = { title?: string; line: ReactNode; above?: ReactNode; busy: boolean; pinned?: ReactNode; children: ReactNode };
 
-export function ScreenFrame({ title, line, showBrand = true, above, busy, pinned, children }: Props) {
+export function ScreenFrame({ title, line, above, busy, pinned, children }: Props) {
   const theme = useTheme();
   const narrow = useWindowDimensions().width <= 860;
   const side = { paddingHorizontal: narrow ? 16 : 32 };
@@ -18,11 +18,20 @@ export function ScreenFrame({ title, line, showBrand = true, above, busy, pinned
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={[styles.wrap, side, { paddingBottom: narrow ? 32 : 48 }]}>
             <View style={[styles.header, { height: narrow ? 68 : 80 }]}>
-              {showBrand && <Text style={[styles.brand, { color: theme.textPrimary }]}>Runvia</Text>}
+              {/* With no title, the wordmark is the page's heading. */}
+              <Image
+                accessible
+                accessibilityRole={title ? 'image' : 'header'}
+                accessibilityLabel="Runvia"
+                source={require('../../assets/wordmark.png')}
+                resizeMode="contain"
+                tintColor={theme.textPrimary}
+                style={styles.brand}
+              />
             </View>
             <View style={styles.main}>
               {above}
-              <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
+              {!!title && <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>}
               {!!line && <Text accessibilityLiveRegion="polite" style={[styles.line, { color: theme.textSecondary }]}>{line}</Text>}
               {children}
             </View>
@@ -46,7 +55,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   wrap: { width: '100%', maxWidth: 1160, alignSelf: 'center' },
   header: { justifyContent: 'center' },
-  brand: { fontFamily: fonts.heading, fontSize: 24 },
+  brand: { width: 91, height: 24 },
   column: { width: '100%', maxWidth: 440, alignSelf: 'center' },
   main: { width: '100%', maxWidth: 440, alignSelf: 'center', paddingTop: 24 },
   pinned: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', maxHeight: '60%', borderTopWidth: 1 },

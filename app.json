@@ -6,16 +6,24 @@
     "orientation": "portrait",
     "scheme": "runvia",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "web": {
+      "favicon": "./assets/icon.png"
+    },
     "plugins": [
       "expo-router",
       "expo-status-bar",
       "expo-secure-store",
       "expo-font",
-      "expo-notifications"
+      ["expo-notifications", { "icon": "./assets/notification.png" }]
     ],
     "android": {
       "package": "co.corivance.runvia",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0D111B"
+      }
     },
     "extra": {
       "eas": {
