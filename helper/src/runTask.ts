@@ -41,6 +41,7 @@ type Tools = {
   wait: (seconds: number) => Promise<unknown>;
   running: Map<string, Running>;
   hold: () => () => void; // keeps the Mac awake until the returned function is called
+  alert?: (task: string, folderName: string) => Promise<void>; // tells the owner's phones; never throws
 };
 
 const retrySeconds = 5;
@@ -48,7 +49,7 @@ const answerCheckSeconds = 2;
 const words = { working: 'is working', waiting: 'is waiting for an answer', finished: 'finished', stopped: 'stopped' };
 
 /** Runs one task and keeps its status on the server. Approves and answers only what the owner did in the app. */
-export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted, tool = 'claude', unchanged, onStart }: Task, { claude, codex, env, say, wait, running, hold }: Tools) {
+export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted, tool = 'claude', unchanged, onStart }: Task, { claude, codex, env, say, wait, running, hold, alert }: Tools) {
   const title = [...prompt].slice(0, 100).join(''); // whole characters, so an emoji is not split
   const shown = visible(title.replace(/[\n\t]/g, ' ')); // may come from the app: no control codes in this window
   const started = await client.rpc('start_task', { title, folder: folderName, tool });
@@ -80,7 +81,12 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
   let ended = false;
   let stopper = new AbortController(); // a new one for each turn
   let busy = false;
-  const waiting = (is: boolean) => void (latest !== (is ? 'waiting' : 'working') && report(is ? 'waiting' : 'working'));
+  let saved = Promise.resolve(); // the latest 'waiting' report
+  const waiting = (is: boolean) => {
+    if (latest === (is ? 'waiting' : 'working')) return;
+    const reported = report(is ? 'waiting' : 'working');
+    if (is) saved = reported;
+  };
 
   /** Puts one request on the server and waits for the owner. Never answers for them: offline, it keeps waiting. */
   const askOwner: Host['askOwner'] = async ([ask, take], content, signal) => {
@@ -94,12 +100,18 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
       if (!error) break;
       await wait(retrySeconds);
     }
-    if (!over() && !tooLong) waiting(true);
     let answer: unknown;
+    let closed = false; // answered or given up
+    if (!over() && !tooLong) {
+      waiting(true);
+      // Sent once the server shows the task as waiting, and not awaited: the answer does not wait for it.
+      void saved.then(() => (!closed && !over() && latest === 'waiting' ? alert?.(started.data, folderName) : undefined));
+    }
     while (!over() && !tooLong && !answer) {
       await wait(answerCheckSeconds);
       answer = (await client.rpc(take, { request })).data; // nothing while offline
     }
+    closed = true;
     const stopped = over();
     // Not awaited: an approved tool need not wait for the card to be cleared.
     void (async () => {

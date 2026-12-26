@@ -7,9 +7,10 @@ import { createInterface } from 'node:readline/promises';
 import { setTimeout } from 'node:timers/promises';
 import { parseEnv } from 'node:util';
 
+import { phoneAlert } from './alert.ts';
 import { askTasks } from './askTasks.ts';
 import { startCodex } from './codex.ts';
-import { readConfig, readMainFolder } from './config.ts';
+import { readConfig, readMainFolder, readPushUrl } from './config.ts';
 import { connect } from './connect.ts';
 import { followUps } from './followUps.ts';
 import { keepAwake, keepAwakeOnCharger } from './keepAwake.ts';
@@ -32,6 +33,7 @@ try {
   const { supabaseUrl, supabaseKey } = readConfig(env);
   const projects = readMainFolder(env);
   mainFolder(projects); // stops here when it cannot be used
+  const pushUrl = readPushUrl(env);
   const client = createClient(supabaseUrl, supabaseKey, {
     auth: { storage: sessionFile(join(homedir(), '.runvia', 'session.json')), detectSessionInUrl: false },
   });
@@ -41,6 +43,7 @@ try {
   const trust = trustStore(join(homedir(), '.runvia', 'trust.json'), announce);
   const hold = keepAwake(say);
   keepAwakeOnCharger(announce);
+  const alert = phoneAlert(client, pushUrl, announce);
   for (let first = true; ; first = false) {
     await connect(client, hostname().replace(/\.local$/, ''), { ask, say });
     if (first) {
@@ -52,7 +55,7 @@ try {
     const running = new Map<string, Running>();
     const listening = followUps(client, running, wait, gone.signal);
     const start = (task: Task) =>
-      runTask(client, task, { claude: query, codex: () => startCodex(process.env), env: process.env, say: announce, wait, running, hold });
+      runTask(client, task, { claude: query, codex: () => startCodex(process.env), env: process.env, say: announce, wait, running, hold, alert });
     const asking = askTasks({ ask: (question) => ask(question, gone.signal), say }, (task) => void start(task), trust);
     const starting = startRequests(client, projects, { trust, start, say: announce, wait }, gone.signal);
     await stayOnline(client, say, wait);
