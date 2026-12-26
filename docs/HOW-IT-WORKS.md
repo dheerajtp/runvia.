@@ -61,7 +61,7 @@ The Mac reads its saved answers from `~/.runvia/trust.json`, readable by your Ma
 
 - The names of your projects and the folder names of start requests, never paths.
 - The names of the folders in your home folder and the name of your main folder, for the "Change main folder" page. Only you and your helper can read them. They are sent while the helper runs, and again when they change, also if you never change the folder.
-- Each "Change main folder" request's folder name and its result. The next request replaces it, and it is cleared when the helper stops.
+- Each "Change main folder" request's folder name and its result. The next request replaces it. It is cleared when the helper stops, if the helper can reach Supabase; otherwise it is cleared at the helper's next start.
 - A new task's text is kept until the Mac takes it. If the Mac never takes it, the text is removed when the helper restarts, or when a later request is sent after this one has timed out. The first 100 characters of the text stay as the task's title until the Mac is disconnected.
 - Each start or create request's folder name, tool and trust answer. These rows are kept until the Mac is disconnected.
 - A task's activity, its commands, permission requests, questions and your answers. These can contain full paths, for example in a command.
@@ -104,7 +104,7 @@ Build on Expo's servers:
 ## When something breaks
 - "Missing setting": a line is missing from `.env`.
 - "Your Mac cannot use its main folder" (app): the helper window says why. Type `main` there to choose another folder, then try again.
-- "Could not read your saved main folder" (helper window): the file `~/.runvia/config.json` cannot be read. Delete it, then restart the helper; it asks for the main folder again.
+- "Could not read your saved main folder" (helper window): the file `~/.runvia/config.json` cannot be read. Delete it, then restart the helper. If `.env` has no `RUNVIA_MAIN_FOLDER`, the helper asks for the main folder again; if it has one, the helper uses that.
 - "Your Mac did not answer in time": the Mac may still have started the task. Look at your tasks before you try again, because trying again could start a second task.
 - No alert arrives: check that Android's notification setting for Runvia is on, open the app once while online, and read the helper window.
 - "Could not send an alert to your phone" (helper window): the task still waits for you in the app, so answer it there.
