@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { LoadingOverlay } from '@/components/LoadingOverlay';
 import '@/config';
+import { useAlerts } from '@/hooks/useAlerts';
 import { useSession } from '@/hooks/useSession';
 import { fontFiles } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
@@ -16,7 +17,10 @@ export default function Layout() {
   const background = { flex: 1, backgroundColor: theme.background };
 
   // A font that fails to load must not block the app.
-  if (loading || (!fontsLoaded && !fontError))
+  const starting = loading || (!fontsLoaded && !fontError);
+  useAlerts(!starting && signedIn);
+
+  if (starting)
     return (
       <View style={background}>
         <LoadingOverlay visible />

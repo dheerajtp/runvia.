@@ -5,7 +5,7 @@ import { useLatest } from '@/hooks/useLatest';
 import { readTask, type PermissionRequest, type QuestionRequest, type TaskDetail, type TaskEntry, type WaitingMessage } from '@/services/tasks';
 import { ago } from '@/utils/ago';
 
-const taskId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const taskId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const statuses = { working: 'Working', waiting: 'Waiting for you', finished: 'Finished', stopped: 'Stopped' };
 
 type Found = { task: TaskDetail & { statusName: string }; messages: WaitingMessage[]; entries: (TaskEntry & { age: string })[]; requests: PermissionRequest[]; questions: QuestionRequest[] } | null;
