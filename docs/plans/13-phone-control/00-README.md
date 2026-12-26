@@ -62,6 +62,8 @@ Already made; do not revisit.
 - [x] 03 — Helper: awake on the charger, main folder, start and create
 - [x] 04 — App: new task, trust question, new project
 - [x] 05 — Docs and walk-through
+- [ ] A — Fix New project message and trust wording
+- [ ] B — Scope the task entries database check
 
 ## Dependencies
 
@@ -137,6 +139,9 @@ The steps by hand are in [`../../WALKTHROUGH.md`](../../WALKTHROUGH.md), section
 - Second run, 2026-12-26, stop time 11:45 IST. The database change is applied to the hosted project (version 20261226055700). The file was renamed to match in `66e684b` on `team/13` (reviewer approved); `main` does not have the file until the merge.
 - Database tests after applying: phone_control 82/82, permissions 14/14, questions 11/11, tasks 12/12, follow_up 17/17, mac_status 9/9, task_entries 9/10 (its last check expects a database with no real tasks), connect_mac not run (prompt expired). Each ran in a transaction that could not be saved.
 - Tester on `66e684b`: FAIL. `npm test` 175/175. Nothing merged.
+
+- Third run, 2026-12-26, hard stop 13:30 IST. Owner approved: job A (New project message, trust wording), job B (scope the last check in `supabase/tests/task_entries.test.sql` to its own test task), job C (test the unchecked items, design check), deleting the tester account and its tasks after testing, and the owner's own phone try before the merge.
+- Trust wording: "{folder} may have its own settings that can run commands on your Mac without asking you. Say yes only if you made this project or know who did." (the "We only ask once." sentence stays).
 
 ## Merged
 
