@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import NewProject from '../src/app/new-project';
 import NewTask from '../src/app/new-task';
@@ -86,5 +87,18 @@ it.each([
   await (title === 'New project' ? rename('a/b') : fireEvent.changeText(screen.getByLabelText('What should it do?'), ''));
   await fireEvent.press(screen.getByRole('button', { name: button }));
   expect(screen.getByRole('alert')).toHaveTextContent(/did not confirm this.*(folder name cannot|Write what)/);
+  await view.unmount();
+});
+
+it('drops the local name error when the name changes', async () => {
+  const view = await render(<NewProject />);
+  const border = () => StyleSheet.flatten(screen.getByLabelText('Folder name').props.style).borderColor;
+  const plain = border();
+  await rename('a/b');
+  await create();
+  expect(border()).not.toBe(plain);
+  await rename('ok');
+  expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  expect(border()).toBe(plain);
   await view.unmount();
 });

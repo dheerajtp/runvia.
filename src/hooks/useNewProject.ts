@@ -34,6 +34,7 @@ export function useNewProject() {
 
   function rename(next: string) {
     setName(next);
+    setInvalid(null);
     // A refused name says nothing about the new one.
     request.clearNameError();
   }
