@@ -1,4 +1,4 @@
-import { FlatList, Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -22,11 +22,13 @@ type Props = {
 /** The whole text of one request. Closing it (Back, Android Back, Escape) answers nothing. */
 export function PermissionFull({ request, offline, off, sending, error, onApprove, onDeny, onClose }: Props) {
   const theme = useTheme();
+  // The page's own width and side space (ScreenFrame), so commands wrap only where they must.
+  const side = useWindowDimensions().width <= 860 ? 16 : 32;
   const note = [styles.note, { color: theme.textSecondary }];
   return (
     <Modal statusBarTranslucent onRequestClose={onClose}>
       <SafeAreaView accessibilityViewIsModal style={[styles.fill, { backgroundColor: theme.background }]}>
-        <View style={styles.column}>
+        <View style={[styles.column, { paddingHorizontal: side }]}>
           <View style={styles.back}>
             <TextButton title="Back" busy={false} onPress={onClose} />
           </View>
@@ -63,7 +65,7 @@ export function PermissionFull({ request, offline, off, sending, error, onApprov
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  column: { flex: 1, width: '100%', maxWidth: 440, alignSelf: 'center', paddingHorizontal: 16 },
+  column: { flex: 1, width: '100%', maxWidth: 1160, alignSelf: 'center' },
   back: { alignSelf: 'flex-start', paddingVertical: 12 },
   title: { fontFamily: fonts.heading, fontSize: 20, marginBottom: 12 },
   text: { flex: 1, borderTopLeftRadius: 12, borderTopRightRadius: 12 },
