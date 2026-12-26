@@ -12,7 +12,7 @@ The app (phone and web) and the helper program (on your Mac) talk through Supaba
 ## Start it
 
 1. `npm install`
-2. Copy `.env.example` to `.env`. Fill in the project URL, publishable key and `RUNVIA_MAIN_FOLDER` (see Main folder below).
+2. Copy `.env.example` to `.env`. Fill in the project URL, publishable key and `RUNVIA_MAIN_FOLDER` (see Main folder below). `EXPO_PUSH_URL` is also needed for phone alerts; the value in `.env.example` is the right one.
 3. `npm start`, then press `w` for the web app.
 4. `npm run helper` for the helper program.
 
@@ -54,10 +54,34 @@ The Mac reads its saved answers from `~/.runvia/trust.json`, readable by your Ma
 - A new task's text is kept until the Mac takes it. If the Mac never takes it, the text is removed when the helper restarts, or when a later request is sent after this one has timed out. The first 100 characters of the text stay as the task's title until the Mac is disconnected.
 - Each start or create request's folder name, tool and trust answer. These rows are kept until the Mac is disconnected.
 - A task's activity, its commands, permission requests, questions and your answers. These can contain full paths, for example in a command.
+- Each phone's alert address, tied to the sign-in it was saved from. A phone whose sign-in has ended gets no alerts.
 
 ## Stay awake
 
 With the charger connected, the Mac stays awake while the helper runs, even with no task. This applies only on the charger. Closing the lid can still sleep the Mac. It ends when the helper closes, also if the helper is killed. If the Mac cannot be kept awake, the helper window says so and keeps running.
+
+## Phone alerts
+
+Android only, and only with the installed APK (see Make an APK). Expo Go, the web app and iPhone get none.
+
+- When: each permission request and each question from Claude or Codex sends one alert to each of your phones. Finished or stopped tasks send none, and neither does a question too long to store.
+- What it says: "A task needs you", the project folder's name, and the task's id (hidden). No command, file name or question is sent. The alert still passes through Expo and Google, and Expo gives no delivery guarantee: the task page is the truth.
+- Tap it to open that task. If you are signed out, you sign in first. A malformed id is ignored.
+- Setup: after sign-in the app asks to allow alerts, then saves the phone's address. If you refuse, or the save fails (for example offline), the app works as before and tries again whenever it comes to the front.
+- Sending: the helper on your Mac sends the alert through `EXPO_PUSH_URL`, one try with a 10-second limit. If that fails, the helper window says so; the task keeps waiting in the app and the answer still works.
+- Sign-out stops alerts to that phone, because the sign-in ends. Limit: signing out while offline cannot tell the server, so that phone can still get folder-name alerts until someone signs in on it again or the app is removed.
+- Force stop, in Android's app settings, blocks alerts until you open the app again.
+
+## Make an APK
+
+Build on Expo's servers:
+
+`npx eas-cli@28.5.0 build -p android --profile preview`
+
+- The build cannot see `.env`. Put `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `EXPO_PUBLIC_PASSWORD_MIN_LENGTH` in Expo's `preview` environment.
+- Every app change needs a new APK.
+- The Firebase key is kept only at Expo, and Expo keeps the Android signing key. Neither goes in the project folder.
+- To install, open the APK link on the phone and allow installs from the browser.
 
 ## Server settings
 
@@ -70,6 +94,8 @@ With the charger connected, the Mac stays awake while the helper runs, even with
 - "Missing setting": a line is missing from `.env`.
 - "Your Mac cannot use its main folder": check `RUNVIA_MAIN_FOLDER` in `.env`, then restart the helper.
 - "Your Mac did not answer in time": the Mac may still have started the task. Look at your tasks before you try again, because trying again could start a second task.
+- No alert arrives: check that Android's notification setting for Runvia is on, open the app once while online, and read the helper window.
+- "Could not send an alert to your phone" (helper window): the task still waits for you in the app, so answer it there.
 - "There are too many folders in your main folder to show in the app" (helper window): the app cannot list them, so keep fewer folders in the main folder.
 - Screen will not load: the port may be taken, so use `npm start -- --port 8190`.
 - Anything else: `npm test` points to the file.
