@@ -19,6 +19,7 @@ jest.mock('expo-notifications', () => ({
   getExpoPushTokenAsync: jest.fn(),
 }));
 
+const id = '123e4567-e89b-12d3-a456-426614174000';
 const notifications = jest.mocked(Notifications);
 const rpc = supabase.rpc as jest.Mock;
 let toFront: () => Promise<void>;
@@ -76,7 +77,7 @@ it('does nothing on the web or iPhone', async () => {
   const web = jest.requireActual<typeof import('../src/hooks/useAlerts.web')>('../src/hooks/useAlerts.web');
   await renderHook(() => web.useAlerts(true));
   Platform.OS = 'ios';
-  notifications.useLastNotificationResponse.mockReturnValue(tap({ task: 'abc' }));
+  notifications.useLastNotificationResponse.mockReturnValue(tap({ task: id }));
   await start();
   expect(order).toEqual([]);
   expect(notifications.setNotificationHandler).not.toHaveBeenCalled();
@@ -104,24 +105,24 @@ it('saves again after a new sign-in', async () => {
 });
 
 it('opens a tapped task once, after sign-in', async () => {
-  notifications.useLastNotificationResponse.mockReturnValue(tap({ task: 'abc' }));
+  notifications.useLastNotificationResponse.mockReturnValue(tap({ task: id }));
   const view = await start(false);
   expect(router.navigate).not.toHaveBeenCalled();
   await view.rerender({ ready: true });
   await view.rerender({ ready: true });
   expect(router.navigate).toHaveBeenCalledTimes(1);
-  expect(router.navigate).toHaveBeenCalledWith({ pathname: '/task/[id]', params: { id: 'abc' } });
+  expect(router.navigate).toHaveBeenCalledWith({ pathname: '/task/[id]', params: { id } });
   expect(notifications.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
 });
 
 it('opens a task tapped while the app is open', async () => {
   const view = await start();
-  notifications.useLastNotificationResponse.mockReturnValue(tap({ task: 'abc' }));
+  notifications.useLastNotificationResponse.mockReturnValue(tap({ task: id }));
   await view.rerender({ ready: true });
   expect(router.navigate).toHaveBeenCalledTimes(1);
 });
 
-it.each([{}, { task: 7 }])('opens nothing for %j', async (data) => {
+it.each([{}, { task: 7 }, { task: '' }, { task: '.' }, { task: '..' }, { task: 'abc' }])('opens nothing for %j', async (data) => {
   notifications.useLastNotificationResponse.mockReturnValue(tap(data));
   await start();
   expect(router.navigate).not.toHaveBeenCalled();

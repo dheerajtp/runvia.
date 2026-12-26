@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { taskId } from '@/hooks/useTask';
 import { saveAlertAddress } from '@/services/alerts';
 
 const android = () => Platform.OS === 'android';
@@ -43,8 +44,8 @@ export function useAlerts(ready: boolean): void {
   useEffect(() => {
     if (!android() || !ready || !response) return;
     const task = response.notification.request.content.data?.task;
-    if (typeof task !== 'string') return;
-    // The object form encodes the id; the task page refuses a bad one.
+    if (typeof task !== 'string' || !taskId.test(task)) return;
+    // Only a real task id gets this far: "", "." or ".." would lead to another page.
     router.navigate({ pathname: '/task/[id]', params: { id: task } });
     Notifications.clearLastNotificationResponse();
     // No cleanup: nothing stays open, and the clear above makes a tap open only once.
