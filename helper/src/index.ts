@@ -9,12 +9,14 @@ import { parseEnv } from 'node:util';
 
 import { askTasks } from './askTasks.ts';
 import { startCodex } from './codex.ts';
-import { readConfig } from './config.ts';
+import { readConfig, readMainFolder } from './config.ts';
 import { connect } from './connect.ts';
 import { followUps } from './followUps.ts';
-import { keepAwake } from './keepAwake.ts';
-import { runTask, type Running } from './runTask.ts';
+import { keepAwake, keepAwakeOnCharger } from './keepAwake.ts';
+import { mainFolder, trustStore } from './projects.ts';
+import { runTask, type Running, type Task } from './runTask.ts';
 import { sessionFile } from './sessionFile.ts';
+import { startRequests } from './startRequests.ts';
 import { stayOnline } from './stayOnline.ts';
 
 const terminal = createInterface({ input: process.stdin, output: process.stdout });
@@ -26,13 +28,19 @@ terminal.on('SIGINT', () => quit());
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => quit()); // also a closed window
 try {
   // Read, not loaded into process.env: tasks must not inherit Runvia's settings in your other projects.
-  const { supabaseUrl, supabaseKey } = readConfig({ ...parseEnv(readFileSync('.env', 'utf8')), ...process.env });
+  const env = { ...parseEnv(readFileSync('.env', 'utf8')), ...process.env };
+  const { supabaseUrl, supabaseKey } = readConfig(env);
+  const projects = readMainFolder(env);
+  mainFolder(projects); // stops here when it cannot be used
   const client = createClient(supabaseUrl, supabaseKey, {
     auth: { storage: sessionFile(join(homedir(), '.runvia', 'session.json')), detectSessionInUrl: false },
   });
   console.log('Runvia helper is ready.');
   const ask = (question: string, signal?: AbortSignal) => terminal.question(question, { signal });
+  const announce = (line: string) => say(`\n${line}`); // off the line where a question is waiting
+  const trust = trustStore(join(homedir(), '.runvia', 'trust.json'), announce);
   const hold = keepAwake(say);
+  keepAwakeOnCharger(announce);
   for (let first = true; ; first = false) {
     await connect(client, hostname().replace(/\.local$/, ''), { ask, say });
     if (first) {
@@ -43,13 +51,13 @@ try {
     const gone = new AbortController();
     const running = new Map<string, Running>();
     const listening = followUps(client, running, wait, gone.signal);
-    const asking = askTasks({ ask: (question) => ask(question, gone.signal), say }, (task) => {
-      const announce = (line: string) => say(`\n${line}`); // off the line where a question is waiting
-      void runTask(client, task, { claude: query, codex: () => startCodex(process.env), env: process.env, say: announce, wait, running, hold });
-    });
+    const start = (task: Task) =>
+      runTask(client, task, { claude: query, codex: () => startCodex(process.env), env: process.env, say: announce, wait, running, hold });
+    const asking = askTasks({ ask: (question) => ask(question, gone.signal), say }, (task) => void start(task), trust);
+    const starting = startRequests(client, projects, { trust, start, say: announce, wait }, gone.signal);
     await stayOnline(client, say, wait);
     gone.abort();
-    await Promise.all([asking, listening]);
+    await Promise.all([asking, listening, starting]);
     say('This Mac was disconnected.');
   }
 } catch (error) {

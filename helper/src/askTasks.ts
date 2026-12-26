@@ -2,15 +2,16 @@ import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, resolve } from 'node:path';
 
+import { trustKey, type Trust } from './projects.ts';
 import type { Agent } from './runTask.ts';
 
 type NewTask = { prompt: string; folder: string; folderName: string; trusted: boolean; tool: Agent };
 type Talk = { ask: (question: string) => Promise<string>; say: (line: string) => void };
 
 /** Asks for one task after another until `ask` is cancelled. Tasks run side by side. */
-export async function askTasks({ ask, say }: Talk, start: (task: NewTask) => void) {
-  const trust = new Map<string, boolean>(); // asked once per folder and agent while the helper runs
+export async function askTasks({ ask, say }: Talk, start: (task: NewTask) => void, trust: Trust = new Map<string, boolean>()) {
   const own = { claude: 'Claude settings and CLAUDE.md', codex: 'Codex settings and AGENTS.md' };
+  const notFound = 'That folder was not found. Type the full path, or drag the folder into this window.';
   try {
     for (;;) {
       // Dragging a folder into the Terminal adds a trailing space and backslashes.
@@ -18,7 +19,7 @@ export async function askTasks({ ask, say }: Talk, start: (task: NewTask) => voi
       if (!typed) continue;
       const folder = resolve(typed.replace(/^~(?=$|\/)/, homedir()));
       if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
-        say('That folder was not found. Type the full path, or drag the folder into this window.');
+        say(notFound);
         continue;
       }
       let tool: Agent | undefined;
@@ -27,11 +28,18 @@ export async function askTasks({ ask, say }: Talk, start: (task: NewTask) => voi
         tool = named === 'claude' || named === 'codex' ? named : undefined;
         if (!tool) say('Type claude or codex.');
       }
-      let trusted = trust.get(tool + folder);
+      let key: string;
+      try {
+        key = trustKey(tool, folder);
+      } catch {
+        say(notFound); // gone since it was typed
+        continue;
+      }
+      let trusted = trust.get(key); // asked once per folder and agent
       if (trusted === undefined) {
         say(`A folder's own ${own[tool]} can run commands without asking.`);
         trusted = (await ask('Do you trust this folder and want to use them? (y/n) ')).trim().toLowerCase() === 'y';
-        trust.set(tool + folder, trusted);
+        trust.set(key, trusted);
       }
       const prompt = (await ask(`What should ${tool === 'codex' ? 'Codex' : 'Claude'} do? `)).trim();
       if (prompt) start({ prompt, folder, folderName: basename(folder) || folder, trusted, tool });
