@@ -30,7 +30,7 @@ For the owner, on an Android phone with the Runvia APK installed and the app clo
 | N8 | **Helper wiring.** `alert` is an optional field of `Tools`, so no existing test changes. `EXPO_PUSH_URL` has its own reader `readPushUrl(env)` in `config.ts`, because a test compares the whole result of `readConfig`. Missing: the helper stops and names it. |
 | N9 | **Asking.** Android only; the web and iPhone do nothing. After sign-in: make the channel `tasks` (high importance), then ask permission, then save the address. Refused: the app works as before. |
 | N10 | **Saving fails** (offline, or Expo Go, which cannot receive alerts on Android): no message; tried again whenever the app comes to the front. This is an exception to "errors are shown". |
-| N11 | **Tap.** One path for a closed and an open app: `useLastNotificationResponse`. It waits until signed in and the screens are ready, opens `/task/[id]` with `navigate`, then clears the response so it opens once. A bad or foreign id shows the page's existing "no such task". |
+| N11 | **Tap.** One path for a closed and an open app: `useLastNotificationResponse`. It waits until signed in and the screens are ready, opens `/task/[id]` with `navigate`, then clears the response so it opens once. A malformed id is ignored; a foreign id shows the page's existing "no such task". |
 | N12 | **App open.** The alert still shows as a banner with sound. |
 | N13 | **Build.** `eas.json`, one profile `preview`: `environment: "preview"`, `distribution: "internal"`, `android.buildType: "apk"`. Built on Expo's servers with `npx eas-cli@28.5.0`; the installed 12.6.2 is not changed. Expo makes and keeps the signing key. Every later app change needs a new APK. |
 
@@ -50,9 +50,9 @@ New package: `expo-notifications` (`~58.1.12`, from `npx expo install`).
 
 ## Status
 
-- [ ] 01 — Database: phone addresses
-- [ ] 02 — Helper: send the alert
-- [ ] 03 — App: permission, address, tap, build profile
+- [x] 01 — Database: phone addresses
+- [x] 02 — Helper: send the alert
+- [x] 03 — App: permission, address, tap, build profile
 - [ ] 04 — Docs
 - [ ] 05 — Expo project, merge, push, APK
 
@@ -89,7 +89,7 @@ Helper
 
 App
 - [ ] Permission refused, web, and a failed save: the app works as before.
-- [ ] A tap opens the right task once, from closed and from open. A bad id shows "no such task". Signed out: sign-in first, then the task.
+- [ ] A tap opens the right task once, from closed and from open. A malformed id does nothing; a foreign one shows "no such task". Signed out: sign-in first, then the task.
 
 Build and phone
 - [ ] `npm ci`, `npm test` and `npx expo export -p android` pass; all database tests pass.
