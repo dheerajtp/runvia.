@@ -7,22 +7,31 @@ The app (phone and web) and the helper program (on your Mac) talk through Supaba
 - `helper/src/`: the helper program.
 - `supabase/`: server settings. The server itself is the hosted Supabase project `runvia`.
 - `__tests__/`: automatic tests.
+- `assets/`: the app icon and the Runvia logo pictures.
 - `docs/`: features, rules and design pictures.
 
 ## Start it
 
-1. `npm install`
-2. Copy `.env.example` to `.env`. Fill in the project URL, publishable key and `RUNVIA_MAIN_FOLDER` (see Main folder below). Fill in `EXPO_PUSH_URL` too: the helper does not start without it, and the value in `.env.example` is the right one.
+1. `npm install`. After you get a new version of Runvia, run it again before you start.
+2. Copy `.env.example` to `.env`. Fill in the project URL and publishable key. Fill in `EXPO_PUSH_URL` too: the helper does not start without it, and the value in `.env.example` is the right one. `RUNVIA_MAIN_FOLDER` is optional (see Main folder below).
 3. `npm start`, then press `w` for the web app.
 4. `npm run helper` for the helper program.
 
 ## Main folder
 
-Your projects are the folders inside one main folder. Put its full path in `RUNVIA_MAIN_FOLDER` in `.env`. Without it the helper stops and says so. It also stops, with a message, if the path is not a full path, is not a folder, is `/`, is your home folder, or holds your home folder. Use a folder that holds only your projects.
+Your projects are the folders inside one main folder. The first time the helper runs, it asks for this folder: type its full path, or drag the folder into the helper window. It must be a folder on this Mac that is not `/`, not your home folder and not a folder that holds your home folder. If it is not, the helper says why and asks again. Use a folder that holds only your projects.
 
-The app lists only real folders directly inside it: not files, not links, not names that start with a dot, not names over 100 characters, and not names with hidden or control characters. Runvia's own folder is listed too, if it sits inside the main folder. Only the names go to Supabase, never the paths.
+The helper saves your choice in `~/.runvia/config.json`, readable by your Mac user only, and uses it next time without asking. To change it:
+- In the helper window, type `main` at the "Project folder for a new task" question, then the new folder. Press Enter with nothing typed to keep the current one.
+- In the app, open Your Mac, press "Change main folder", choose a folder, then press "Change". The helper window then asks "Type yes to change it". Type `yes` within 10 minutes. Anything else keeps the old folder. The window shows the full path, and says that anyone in your Runvia account could have asked.
 
-If the main folder cannot be used while the helper runs, a start or create from the phone fails with "Your Mac cannot use its main folder". Fix `RUNVIA_MAIN_FOLDER` in `.env`, then restart the helper.
+Only new requests use the new folder. Tasks that are already running carry on where they are.
+
+`RUNVIA_MAIN_FOLDER` in `.env` is a backup. It is used only when there is no saved choice, and a saved choice always wins over it. A folder taken from `.env` is not copied into `config.json`.
+
+The app lists only real folders directly inside the main folder: not files, not links, not names that start with a dot, not names over 100 characters, and not names with hidden or control characters. Runvia's own folder is listed too, if it sits inside the main folder. The "Change main folder" page lists the real folders directly inside your home folder, without `Library`, and shows the name of the main folder in use. No paths are sent; only the names go to Supabase.
+
+If the main folder cannot be used while the helper runs (for example it was moved), a start or create from the phone fails with "Your Mac cannot use its main folder". The helper window says why. Type `main` there to choose another folder, then try again.
 
 ## Connect a Mac
 
@@ -51,6 +60,8 @@ The Mac reads its saved answers from `~/.runvia/trust.json`, readable by your Ma
 ## What Supabase keeps
 
 - The names of your projects and the folder names of start requests, never paths.
+- The names of the folders in your home folder and the name of your main folder, for the "Change main folder" page. Only you and your helper can read them. They are sent while the helper runs, and again when they change, also if you never change the folder.
+- Each "Change main folder" request's folder name and its result. The next request replaces it, and it is cleared when the helper stops.
 - A new task's text is kept until the Mac takes it. If the Mac never takes it, the text is removed when the helper restarts, or when a later request is sent after this one has timed out. The first 100 characters of the text stay as the task's title until the Mac is disconnected.
 - Each start or create request's folder name, tool and trust answer. These rows are kept until the Mac is disconnected.
 - A task's activity, its commands, permission requests, questions and your answers. These can contain full paths, for example in a command.
@@ -92,7 +103,8 @@ Build on Expo's servers:
 
 ## When something breaks
 - "Missing setting": a line is missing from `.env`.
-- "Your Mac cannot use its main folder": check `RUNVIA_MAIN_FOLDER` in `.env`, then restart the helper.
+- "Your Mac cannot use its main folder" (app): the helper window says why. Type `main` there to choose another folder, then try again.
+- "Could not read your saved main folder" (helper window): the file `~/.runvia/config.json` cannot be read. Delete it, then restart the helper; it asks for the main folder again.
 - "Your Mac did not answer in time": the Mac may still have started the task. Look at your tasks before you try again, because trying again could start a second task.
 - No alert arrives: check that Android's notification setting for Runvia is on, open the app once while online, and read the helper window.
 - "Could not send an alert to your phone" (helper window): the task still waits for you in the app, so answer it there.
