@@ -5,6 +5,7 @@ import NewTask from '../src/app/new-task';
 
 let mockParams: { project?: string | string[] } = {};
 let mockPaired = true;
+let mockUnknown = false;
 const mockHome = jest.fn();
 let mockOnline = true;
 let mockFolders: string[] | null = ['api', 'site'];
@@ -25,7 +26,7 @@ jest.mock('@/components/MacPill', () => ({ MacPill: () => null }));
 jest.mock('@/components/TaskList', () => ({ TaskList: () => null }));
 jest.mock('@/hooks/useAccount', () => ({ useAccount: () => ({ busy: false }) }));
 jest.mock('@/hooks/usePairingCode', () => ({ usePairingCode: () => ({ busy: false }) }));
-jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: mockPaired ? { name: 'Test Mac', online: mockOnline } : null, error: null, loading: false }) }));
+jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: mockUnknown ? undefined : mockPaired ? { name: 'Test Mac', online: mockOnline } : null, error: null, loading: false }) }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     from: () => ({ select: () => ({ maybeSingle: async () => ({ data: { folders: mockFolders }, error: null }) }) }),
@@ -37,6 +38,7 @@ beforeEach(() => {
   mockParams = {};
   mockOnline = true;
   mockPaired = true;
+  mockUnknown = false;
   mockHome.mockReset();
   mockFolders = ['api', 'site'];
   (globalThis as unknown as { expo: { uuidv4: () => string } }).expo.uuidv4 = () => `id-${++mockNumber}`;
@@ -314,5 +316,14 @@ it('goes Home and starts nothing without a Mac', async () => {
   await press('Start');
   expect(mockHome).toHaveBeenCalledWith('/');
   expect(mockSend).not.toHaveBeenCalled();
+  await view.unmount();
+});
+
+it('lets the server decide while the Mac state is unknown', async () => {
+  mockUnknown = true;
+  mockState = { state: 'done', error: null, task_id: 't1' };
+  const view = await filled();
+  await press('Start');
+  expect(mockSend).toHaveBeenCalledTimes(1);
   await view.unmount();
 });

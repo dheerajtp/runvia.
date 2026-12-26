@@ -12,7 +12,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/components/NavLink', () => ({ NavLink: () => null }));
 jest.mock('@/components/MacPill', () => ({ MacPill: () => null }));
-let mockComputer: { name: string; online: boolean } | null;
+let mockComputer: { name: string; online: boolean } | null | undefined;
 jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: mockComputer }) }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
@@ -84,5 +84,14 @@ it('keeps a name like a%20b unchanged on the way back', async () => {
   const [{ params }] = mockBack.mock.calls[0];
   // The address decodes once on its own, then useLocalSearchParams decodes once more.
   expect(decodeURIComponent(params.project)).toBe('a%20b');
+  await view.unmount();
+});
+
+it('lets the server decide while the Mac state is unknown', async () => {
+  mockComputer = undefined;
+  mockState = { state: 'done', error: null, task_id: null };
+  const view = await render(<NewProject />);
+  await create('blog');
+  expect(mockSend).toHaveBeenCalledTimes(1);
   await view.unmount();
 });

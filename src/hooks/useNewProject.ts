@@ -22,7 +22,7 @@ export function useNewProject() {
   useNeedsMac(computer);
 
   function create() {
-    if (!computer || offline) return;
+    if (computer === null || offline) return;
     const problem = checkProjectName(name);
     setInvalid(problem);
     if (!problem) void request.send({ folder: name, tool: null, prompt: null, trust: null });

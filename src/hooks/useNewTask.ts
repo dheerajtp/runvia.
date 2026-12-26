@@ -134,7 +134,7 @@ export function useNewTask() {
   // The choices stay as they are while a request is out or its trust question is open.
   const locked = request.busy || !!request.asking;
   // Nothing is sent without a Mac, or before its project list is known.
-  const cannotSend = !computer || offline || !folders;
+  const cannotSend = computer === null || offline || !folders;
   useNeedsMac(computer);
 
   // A repeated name in the address arrives as a list: ignored.
