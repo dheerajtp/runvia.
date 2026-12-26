@@ -48,9 +48,9 @@ Already made; do not revisit.
 
 ## Status
 
-- [ ] 01 — Logo
+- [x] 01 — Logo
 - [ ] 02 — Helper: ask for and remember the main folder
-- [ ] 03 — Database: ask for another main folder
+- [x] 03 — Database: ask for another main folder
 - [ ] 04 — Helper: the "yes" on the Mac
 - [ ] 05 — App: change main folder
 - [ ] 06 — Docs and walk-through
