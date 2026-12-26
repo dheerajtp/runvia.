@@ -1,23 +1,37 @@
 import { statSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { basename, resolve } from 'node:path';
 
-import { trustKey, type Trust } from './projects.ts';
+import { trustKey, typedPath, type Trust } from './projects.ts';
 import type { Agent } from './runTask.ts';
 
 type NewTask = { prompt: string; folder: string; folderName: string; trusted: boolean; tool: Agent };
-type Talk = { ask: (question: string) => Promise<string>; say: (line: string) => void };
+type Talk = { ask: (question: string, signal?: AbortSignal) => Promise<string>; say: (line: string) => void };
+/** A request from the app that only this window can answer. `waiting` fires when there is one. */
+type Phone = { waiting: () => AbortSignal; answer: () => Promise<void> };
 
 /** Asks for one task after another until `ask` is cancelled. Tasks run side by side. */
-export async function askTasks({ ask, say }: Talk, start: (task: NewTask) => void, trust: Trust = new Map<string, boolean>()) {
+export async function askTasks({ ask, say }: Talk, start: (task: NewTask) => void, trust: Trust = new Map<string, boolean>(), changeMain?: () => Promise<void>, phone?: Phone) {
   const own = { claude: 'Claude settings and CLAUDE.md', codex: 'Codex settings and AGENTS.md' };
   const notFound = 'That folder was not found. Type the full path, or drag the folder into this window.';
   try {
     for (;;) {
-      // Dragging a folder into the Terminal adds a trailing space and backslashes.
-      const typed = (await ask('Project folder for a new task: ')).trim().replace(/\\(.)/g, '$1');
+      const hint = changeMain ? ' (or type main to change your main folder)' : '';
+      const waiting = phone?.waiting();
+      let answer: string;
+      try {
+        answer = await ask(`Project folder for a new task${hint}: `, waiting);
+      } catch (error) {
+        if (!waiting?.aborted) throw error;
+        await phone!.answer(); // when disconnected it does nothing, and the next ask ends the loop
+        continue;
+      }
+      const typed = typedPath(answer);
       if (!typed) continue;
-      const folder = resolve(typed.replace(/^~(?=$|\/)/, homedir()));
+      if (typed === 'main' && changeMain) {
+        await changeMain();
+        continue;
+      }
+      const folder = resolve(typed);
       if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) {
         say(notFound);
         continue;

@@ -14,8 +14,8 @@ export function readConfig(env: Env) {
   };
 }
 
-/** The folder that holds the projects, as written in the settings. `mainFolder` checks it. */
-export const readMainFolder = (env: Env) => required(env, 'RUNVIA_MAIN_FOLDER');
+/** The folder that holds the projects, when written in the settings. `mainFolder` checks it. */
+export const readMainFolder = (env: Env) => env.RUNVIA_MAIN_FOLDER || undefined;
 
 /** Where phone alerts are sent. */
 export const readPushUrl = (env: Env) => required(env, 'EXPO_PUSH_URL');

@@ -8,6 +8,8 @@ const uuid = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 /** `tool` null means: create a project with this name. */
 type Request = { folder: string; trust: boolean | null } & ({ tool: null } | { tool: Agent; prompt: string });
 type Outcome = { task: string | null; error: string | null };
+/** Per folder function, so it outlives a reconnect: has the main folder changed, and what was asked about since. */
+const runs = new WeakMap<() => string, { main: string; changed: boolean; asked: Set<string> }>();
 type Tools = {
   trust: Trust;
   start: (task: Task) => Promise<void>;
@@ -22,14 +24,25 @@ function sound(row: unknown): row is Request {
 }
 
 /** Shows the app the projects in the main folder, and starts or creates what the owner asks for there, until `gone`. */
-export async function startRequests(client: SupabaseClient, folder: string, { trust, start, say, wait }: Tools, gone: AbortSignal) {
+export async function startRequests(client: SupabaseClient, folder: () => string, { trust, start, say, wait }: Tools, gone: AbortSignal) {
   let published: string | undefined;
   let told = false;
+  const run = runs.get(folder) ?? { main: folder(), changed: false, asked: new Set<string>() };
+  runs.set(folder, run);
+
+  const current = () => {
+    const main = folder();
+    if (main !== run.main) {
+      Object.assign(run, { main, changed: true });
+      run.asked.clear(); // asked while another folder was in use
+    }
+    return main;
+  };
 
   const publish = async () => {
     let names: string[];
     try {
-      names = listProjects(mainFolder(folder));
+      names = listProjects(mainFolder(current()));
     } catch {
       return; // not there now: looked at again next time, and a request is told
     }
@@ -47,11 +60,13 @@ export async function startRequests(client: SupabaseClient, folder: string, { tr
 
   const act = async (request: Request): Promise<Outcome> => {
     const refuse = (error: string) => ({ task: null, error });
+    const chosen = current(); // a later change must not move a request already under way
     let main: string;
     try {
-      main = mainFolder(folder);
+      main = mainFolder(chosen);
     } catch (error) {
-      say((error as Error).message); // once per request; the app points the owner to this window
+      // once per request; the app points the owner to this window
+      say(`${(error as Error).message} To choose another one, type main at the "Project folder" question in this window.`);
       return refuse('main_folder');
     }
     if (request.tool === null) {
@@ -66,14 +81,18 @@ export async function startRequests(client: SupabaseClient, folder: string, { tr
     const key = trustKey(request.tool, project);
     let trusted = trust.get(key); // a saved answer wins over the request
     if (trusted === undefined) {
-      if (request.trust === null) return refuse('trust_needed');
+      // After a change, an answer must not follow the name into a project the app was not asked about.
+      if (request.trust === null || (run.changed && !run.asked.has(key))) {
+        run.asked.add(key);
+        return refuse('trust_needed');
+      }
       trusted = request.trust;
       trust.set(key, trusted);
     }
     const { tool } = request;
     const unchanged = () => {
       try {
-        const now = findProject(mainFolder(folder), request.folder);
+        const now = findProject(mainFolder(chosen), request.folder);
         return !!now && trustKey(tool, now) === key;
       } catch {
         return false;

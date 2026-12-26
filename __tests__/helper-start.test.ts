@@ -41,7 +41,7 @@ async function serve(rows: unknown[], options: { trust?: Map<string, boolean>; s
     options.onWait?.();
     if (!left--) gone.abort();
   };
-  await startRequests(client, main, { trust: options.trust ?? new Map(), start, say, wait }, gone.signal);
+  await startRequests(client, () => main, { trust: options.trust ?? new Map(), start, say, wait }, gone.signal);
   return { finished, published, say, start };
 }
 
@@ -107,7 +107,7 @@ it('sends only a code when something goes wrong', async () => {
 it('says in the window why the main folder cannot be used, once per request and not on every check', async () => {
   rmSync(main, { recursive: true });
   const { say } = await serve([request]);
-  expect(say.mock.calls).toEqual([[expect.stringContaining('RUNVIA_MAIN_FOLDER is not a folder on this Mac')]]);
+  expect(say.mock.calls).toEqual([[expect.stringContaining('Your main folder is not a folder on this Mac')]]);
 });
 
 it('takes nothing after the connection is gone', async () => {
@@ -115,7 +115,7 @@ it('takes nothing after the connection is gone', async () => {
   const names: string[] = [];
   const client = { rpc: async (name: string) => { names.push(name); gone.abort(); return { data: [request], error: null }; } } as never;
   const start = jest.fn();
-  await startRequests(client, main, { trust: new Map(), start, say: () => {}, wait: async () => {} }, gone.signal);
+  await startRequests(client, () => main, { trust: new Map(), start, say: () => {}, wait: async () => {} }, gone.signal);
   expect(names).toEqual(['publish_folders']);
   expect(start).not.toHaveBeenCalled();
 });

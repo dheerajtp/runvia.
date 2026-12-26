@@ -20,6 +20,6 @@ it('lists a task that is waiting for you', async () => {
 
 it('shows the app name', async () => {
   const view = await render(<Home />);
-  expect(screen.getAllByRole('header')[0]).toHaveTextContent('Runvia');
+  expect(screen.getAllByRole('header')[0]).toHaveAccessibleName('Runvia');
   await view.unmount();
 });

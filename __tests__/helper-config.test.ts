@@ -9,8 +9,9 @@ it('reads both settings', () => {
   expect(readConfig(env)).toEqual({ supabaseUrl: 'u', supabaseKey: 'k' });
 });
 
-it('says when the main folder is missing', () => {
-  expect(() => readMainFolder({})).toThrow('Missing setting RUNVIA_MAIN_FOLDER');
+it('gives nothing when the main folder is missing', () => {
+  expect(readMainFolder({})).toBeUndefined();
+  expect(readMainFolder({ RUNVIA_MAIN_FOLDER: '' })).toBeUndefined();
   expect(readMainFolder({ RUNVIA_MAIN_FOLDER: '/p' })).toBe('/p');
 });
 

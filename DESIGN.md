@@ -28,7 +28,7 @@ Contrast rules:
 
 ## Type
 
-- Headings and brand: Bricolage Grotesque 600/700.
+- Headings: Bricolage Grotesque 600/700. The brand is the picture `assets/wordmark.png` (white on transparent), coloured `textPrimary`, so it works in dark and light. It is not typed.
 - Everything else: Figtree 400/500/600. Commands and pairing code: system monospace.
 - Sizes: page title 28, headings 24/22/20/18, body 16/15/14, pairing code 36.
 
@@ -47,10 +47,11 @@ Each has `-desktop.jpg` and `-phone.jpg`.
 - `02c-reset-password`: enter the emailed code and a new password, or resend the code.
 - `03-connect-mac`: pairing code.
 - `04-task` (and `04-task-stop`): activity, permission, question, follow-up, stop with confirm.
-- `05-mac` (and `05-mac-disconnect`): online state, disconnect with confirm, sign out.
+- `05-mac` (and `05-mac-disconnect`): online state, "Change main folder" link, disconnect with confirm, sign out.
 - `06-home-new-task` (and `06-home-new-task-offline`): home with "New task"; disabled while the Mac is offline.
 - `07-new-task`: pick a project or a new one, Claude or Codex, type the task.
 - `07b-trust`: asked once before using a folder's own settings.
 - `08-new-project`: name a new folder.
 - `09-long-approval`: first part of a long request, with "Read all".
 - `09b-long-approval-full`: the whole request, Approve once and Deny fixed at the bottom.
+- `10-main-folder`: the folder in use, a picker for a new one and "Change"; then the waiting, "Changed" or "Not changed" card.
