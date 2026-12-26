@@ -19,3 +19,4 @@ Features are in [`FEATURES.md`](FEATURES.md).
 | 11 | [Keep the Mac awake](plans/11-keep-awake/00-README.md) | No idle sleep while a task runs. Built. |
 | 12 | [Phone alerts](plans/12-phone-alerts/00-README.md) | An alert when a task needs you. Built, not yet tested on a real phone. |
 | 13 | [Control more from the phone](plans/13-phone-control/00-README.md) | Long requests in full, awake on the charger, start tasks and create projects. Built. |
+| 14 | [The logo, and choosing your main folder](plans/14-logo-main-folder/00-README.md) | Runvia logo in the app; choose the main folder in the helper, or from the phone with a "yes" on the Mac. Approved. |

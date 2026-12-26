@@ -21,6 +21,7 @@
 - [x] 14. Keep the Mac awake while the helper runs and the charger is connected
 - [x] 15. Start a task from the phone or web: pick a project in the main folder, then Claude or Codex
 - [x] 16. Create a brand new project in the main folder from the phone or web
+- [ ] 17. Choose the main folder in the helper, or from the phone or web with a "yes" on the Mac
 - Review the code changes
 
 ## Later
