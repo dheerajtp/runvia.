@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useComputer } from '@/hooks/useComputer';
 import { useLatest } from '@/hooks/useLatest';
@@ -9,6 +9,15 @@ import { checkNewTask, checkProjectName } from '@/validation/startRequests';
 
 const readEveryMs = 2000;
 
+/** Goes Home once there is no Mac to send to, as "Your Mac" does. */
+export function useNeedsMac(computer: unknown) {
+  const gone = computer === null;
+  // Moves the router, which lives outside this screen.
+  useEffect(() => {
+    if (gone) router.dismissTo('/');
+  }, [gone]);
+}
+
 /** Sends one request to the Mac and waits for its answer. `onDone` must be the same function on every render. */
 export function useStartRequest(onDone: (content: StartContent, taskId: string | null) => void) {
   const [waiting, setWaiting] = useState<{ id: string; content: StartContent } | null>(null);
@@ -17,36 +26,42 @@ export function useStartRequest(onDone: (content: StartContent, taskId: string |
   const [error, setError] = useState<string | null>(null);
   // A ref, because a second tap can come before the busy state is drawn.
   const running = useRef(false);
-  const attempt = useRef<{ key: string; id: string } | null>(null);
+  // One id for each content that has no definite answer yet.
+  const ids = useRef(new Map<string, string>());
+  // A send that may have arrived: warned about until a send is confirmed.
+  const [unsure, setUnsure] = useState(false);
 
   async function send(content: StartContent) {
     if (running.current) return;
     running.current = true;
     setSending(true);
     setError(null);
+    const key = JSON.stringify(content);
     let id = '';
     let problem: string | null;
     try {
       // The same content keeps its id until there is a definite answer, so it cannot start twice.
-      const key = JSON.stringify(content);
-      if (attempt.current?.key !== key) attempt.current = { key, id: newRequestId() };
-      id = attempt.current.id;
+      id = ids.current.get(key) ?? newRequestId();
+      ids.current.set(key, id);
       problem = await sendStartRequest(id, content);
     } catch {
       problem = 'unexpected';
     }
     setSending(false);
     if (problem === null) {
+      setUnsure(false);
       setAsking(null);
       setWaiting({ id, content });
       return;
     }
     running.current = false;
     // Without an answer the trust question stays open, so pressing again repeats the same request.
-    if (problem !== 'unanswered') {
-      attempt.current = null;
-      setAsking(null);
+    if (problem === 'unanswered') {
+      setUnsure(true);
+      return;
     }
+    ids.current.delete(key);
+    setAsking(null);
     setError(startProblem(problem, content.folder));
   }
 
@@ -66,7 +81,7 @@ export function useStartRequest(onDone: (content: StartContent, taskId: string |
           return;
         }
         const { state, error: code, task_id } = result.data;
-        attempt.current = null;
+        ids.current.delete(JSON.stringify(content));
         running.current = false;
         setWaiting(null);
         setError(null);
@@ -84,7 +99,7 @@ export function useStartRequest(onDone: (content: StartContent, taskId: string |
 
   return {
     busy: sending || !!waiting,
-    error,
+    error: [unsure && startProblem('unanswered', ''), error].filter(Boolean).join(' ') || null,
     asking,
     send,
     answer: (trust: boolean) => {
@@ -93,7 +108,6 @@ export function useStartRequest(onDone: (content: StartContent, taskId: string |
     cancel: () => {
       if (running.current) return;
       setAsking(null);
-      setError(null);
     },
   };
 }
@@ -117,11 +131,22 @@ export function useNewTask() {
   const [missing, setMissing] = useState<string | null>(null);
   const request = useStartRequest(openTask);
   const offline = computer?.online === false;
+  // The choices stay as they are while a request is out or its trust question is open.
+  const locked = request.busy || !!request.asking;
+  // Nothing is sent without a Mac, or before its project list is known.
+  const cannotSend = !computer || offline || !folders;
+  useNeedsMac(computer);
+
+  // A repeated name in the address arrives as a list: ignored.
+  const named = typeof project === 'string' ? project : undefined;
 
   // Adjusted while drawing: a new project in the address, or the list catching up with or losing the choice.
-  if (project !== seen) {
-    setSeen(project);
-    if (typeof project === 'string' && !checkProjectName(project)) setChosen({ name: project, listed: false });
+  if (named !== seen) {
+    setSeen(named);
+    if (named !== undefined && !checkProjectName(named)) {
+      setChosen({ name: named, listed: false });
+      setQuery('');
+    }
   } else if (chosen && folders && chosen.listed !== folders.includes(chosen.name)) {
     setChosen(chosen.listed ? null : { ...chosen, listed: true });
   }
@@ -130,7 +155,7 @@ export function useNewTask() {
   const wanted = query.trim().toLowerCase();
 
   function start() {
-    if (offline) return;
+    if (cannotSend) return;
     const problem = checkNewTask(chosen?.name, tool, text);
     setMissing(problem);
     if (!problem && chosen) void request.send({ folder: chosen.name, tool, prompt: text.trim(), trust: null });
@@ -139,23 +164,33 @@ export function useNewTask() {
   return {
     computer,
     offline,
-    folders: all?.filter((name) => name.toLowerCase().includes(wanted)),
+    // The chosen one stays in sight whatever is searched for.
+    folders: all?.filter((name) => name === chosen?.name || name.toLowerCase().includes(wanted)),
+    noMatch: !!wanted && !all?.some((name) => name.toLowerCase().includes(wanted)),
     // Undefined while loading, null until the Mac has sent its list.
     listed: folders,
     foldersError,
     query,
     setQuery,
     chosen: chosen?.name ?? null,
-    choose: (name: string) => setChosen({ name, listed: !!folders?.includes(name) }),
+    choose: (name: string) => {
+      if (!locked) setChosen({ name, listed: !!folders?.includes(name) });
+    },
     tool,
-    setTool,
+    setTool: (picked: 'claude' | 'codex') => {
+      if (!locked) setTool(picked);
+    },
     text,
     setText,
     start,
     busy: request.busy,
-    error: missing ?? request.error,
+    locked,
+    cannotSend,
+    error: [missing, request.error].filter(Boolean).join(' ') || null,
     asking: request.asking,
-    answer: request.answer,
+    answer: (trust: boolean) => {
+      if (!cannotSend) request.answer(trust);
+    },
     cancel: request.cancel,
   };
 }

@@ -34,7 +34,7 @@ export default function NewTask() {
           {task.offline && <Text style={[styles.note, { color: theme.error }]}>Your Mac is offline, so you can&apos;t start a task. Wake it to continue.</Text>}
           {!task.asking && <ErrorMessage message={task.error} />}
           {task.busy && <Text accessibilityLiveRegion="polite" style={note}>Starting on your Mac…</Text>}
-          <MainButton title="Start" busy={task.busy || task.offline} onPress={task.start} />
+          <MainButton title="Start" busy={task.busy} disabled={task.offline} onPress={task.start} />
         </>
       }>
       {task.computer && <MacPill computer={task.computer} />}
@@ -47,12 +47,13 @@ export default function NewTask() {
         onQuery={task.setQuery}
         chosen={task.chosen}
         onChoose={task.choose}
-        busy={task.busy}
+        noMatch={task.noMatch}
+        busy={task.locked}
       />
       <Text style={label}>Who does it</Text>
-      <ToolSwitch tool={task.tool} onChange={task.setTool} />
-      <Field label="What should it do?" multiline submitBehavior="newline" blurOnSubmit={false} autoCapitalize="sentences" autoCorrect editable={!task.busy} value={task.text} onChangeText={task.setText} />
-      <TrustDialog folder={task.asking?.folder ?? null} busy={task.busy} offline={task.offline} error={task.error} onAnswer={task.answer} onCancel={task.cancel} />
+      <ToolSwitch tool={task.tool} disabled={task.locked} onChange={task.setTool} />
+      <Field label="What should it do?" multiline submitBehavior="newline" blurOnSubmit={false} autoCapitalize="sentences" autoCorrect editable={!task.locked} value={task.text} onChangeText={task.setText} />
+      <TrustDialog folder={task.asking?.folder ?? null} busy={task.busy} offline={task.cannotSend} error={task.error} onAnswer={task.answer} onCancel={task.cancel} />
     </ScreenFrame>
   );
 }

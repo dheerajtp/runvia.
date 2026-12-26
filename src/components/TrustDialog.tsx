@@ -23,8 +23,8 @@ export function TrustDialog({ folder, busy, offline, error, onAnswer, onCancel }
             </Text>
             <ErrorMessage message={error} />
             <View style={styles.buttons}>
-              <MainButton title="No, start without them" busy={busy || offline} onPress={() => onAnswer(false)} />
-              <MainButton quiet title="Yes, trust and use them" busy={busy || offline} onPress={() => onAnswer(true)} />
+              <MainButton title="No, start without them" busy={busy} disabled={offline} onPress={() => onAnswer(false)} />
+              <MainButton quiet title="Yes, trust and use them" busy={busy} disabled={offline} onPress={() => onAnswer(true)} />
               <View style={styles.cancel}>
                 <TextButton title="Cancel" busy={busy} onPress={onCancel} />
               </View>

@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import Home from '../src/app/index';
 import NewTask from '../src/app/new-task';
 
-let mockParams: { project?: string } = {};
+let mockParams: { project?: string | string[] } = {};
+let mockPaired = true;
+const mockHome = jest.fn();
 let mockOnline = true;
 let mockFolders: string[] | null = ['api', 'site'];
 let mockNumber = 0;
@@ -14,7 +16,7 @@ const mockReplace = jest.fn();
 
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: unknown }) => children,
-  router: { push: jest.fn(), replace: (to: string) => mockReplace(to), dismissTo: jest.fn() },
+  router: { push: jest.fn(), replace: (to: string) => mockReplace(to), dismissTo: (to: string) => mockHome(to) },
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
@@ -23,7 +25,7 @@ jest.mock('@/components/MacPill', () => ({ MacPill: () => null }));
 jest.mock('@/components/TaskList', () => ({ TaskList: () => null }));
 jest.mock('@/hooks/useAccount', () => ({ useAccount: () => ({ busy: false }) }));
 jest.mock('@/hooks/usePairingCode', () => ({ usePairingCode: () => ({ busy: false }) }));
-jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: { name: 'Test Mac', online: mockOnline }, error: null, loading: false }) }));
+jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: mockPaired ? { name: 'Test Mac', online: mockOnline } : null, error: null, loading: false }) }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     from: () => ({ select: () => ({ maybeSingle: async () => ({ data: { folders: mockFolders }, error: null }) }) }),
@@ -34,6 +36,8 @@ jest.mock('@/lib/supabase', () => ({
 beforeEach(() => {
   mockParams = {};
   mockOnline = true;
+  mockPaired = true;
+  mockHome.mockReset();
   mockFolders = ['api', 'site'];
   (globalThis as unknown as { expo: { uuidv4: () => string } }).expo.uuidv4 = () => `id-${++mockNumber}`;
   mockState = { state: 'waiting', error: null, task_id: null };
@@ -226,5 +230,89 @@ it.each([
   mockFolders = folders;
   const view = await render(<NewTask />);
   expect(await screen.findByText(words)).toBeOnTheScreen();
+  await view.unmount();
+});
+
+it('locks the choices while a request is out and while trust is asked', async () => {
+  jest.useFakeTimers();
+  const view = await filled();
+  const locked = () => {
+    for (const name of ['api', 'site', 'Codex', 'Claude Code']) expect(screen.getByRole('radio', { name, includeHiddenElements: true })).toBeDisabled();
+  };
+  await press('Start');
+  locked();
+  mockState = { state: 'failed', error: 'trust_needed', task_id: null };
+  await wait(2000);
+  expect(screen.getByText("Use this project's settings?")).toBeOnTheScreen();
+  locked();
+  await press('Cancel');
+  expect(screen.getByRole('radio', { name: 'site' })).toBeEnabled();
+  await view.unmount();
+});
+
+it('ignores a repeated project in the address', async () => {
+  mockParams = { project: ['a', 'b'] };
+  const view = await render(<NewTask />);
+  expect(await screen.findByRole('radio', { name: 'api' })).not.toBeChecked();
+  await view.unmount();
+});
+
+it('keeps the chosen project in sight through a search, and clears the search for a new one', async () => {
+  const view = await filled();
+  await fireEvent.changeText(screen.getByLabelText('Find a folder'), 'zzz');
+  expect(screen.getByRole('radio', { name: 'api' })).toBeChecked();
+  expect(screen.getByText('No folder matches.')).toBeOnTheScreen();
+  expect(screen.queryByRole('radio', { name: 'site' })).not.toBeOnTheScreen();
+  mockParams = { project: 'blog' };
+  await view.rerender(<NewTask />);
+  expect(screen.getByRole('radio', { name: 'blog' })).toBeChecked();
+  expect(screen.getByLabelText('Find a folder').props.value).toBe('');
+  await view.unmount();
+});
+
+it('sends nothing before the list is known', async () => {
+  mockFolders = null;
+  mockParams = { project: 'blog' };
+  const view = await render(<NewTask />);
+  await screen.findByText(/Waiting for your Mac to send/);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Codex' }));
+  await fireEvent.changeText(screen.getByLabelText('What should it do?'), 'Go');
+  await press('Start');
+  expect(mockSend).not.toHaveBeenCalled();
+  await view.unmount();
+});
+
+it('keeps the warning after Cancel and reuses each unconfirmed id', async () => {
+  jest.useFakeTimers();
+  mockState = { state: 'failed', error: 'trust_needed', task_id: null };
+  const view = await filled();
+  await press('Start');
+  await screen.findByText("Use this project's settings?");
+  mockSend.mockResolvedValue({ data: null, error: { message: 'down' } });
+  await press('Yes, trust and use them');
+  await wait(2000);
+  const yes = sent(1).request;
+  await press('Cancel');
+  expect(screen.getByText(/did not confirm this/)).toBeOnTheScreen();
+  mockSend.mockResolvedValue({ data: 'busy', error: null });
+  await press('Start');
+  expect(screen.getByText(/did not confirm this.*still busy/)).toBeOnTheScreen();
+  mockSend.mockResolvedValue({ data: null, error: null });
+  await press('Start');
+  await wait(0);
+  expect(screen.queryByText(/did not confirm this/)).not.toBeOnTheScreen();
+  await press('Yes, trust and use them');
+  expect(mockSend.mock.lastCall?.[0]).toMatchObject({ trust: true, request: yes });
+  await view.unmount();
+});
+
+it('goes Home and starts nothing without a Mac', async () => {
+  mockPaired = false;
+  mockParams = { project: 'api' };
+  const view = await render(<NewTask />);
+  await screen.findByRole('radio', { name: 'api' });
+  await press('Start');
+  expect(mockHome).toHaveBeenCalledWith('/');
+  expect(mockSend).not.toHaveBeenCalled();
   await view.unmount();
 });

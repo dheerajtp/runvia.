@@ -31,7 +31,7 @@ export default function NewProject() {
         {project.offline && <Text style={[styles.note, { color: theme.error }]}>Your Mac is offline, so you can&apos;t make a project. Wake it to continue.</Text>}
         <ErrorMessage message={project.error} />
         {project.busy && <Text accessibilityLiveRegion="polite" style={[styles.note, { color: theme.textSecondary }]}>Creating on your Mac…</Text>}
-        <MainButton title="Create" busy={project.busy || project.offline} onPress={project.create} />
+        <MainButton title="Create" busy={project.busy} disabled={project.offline} onPress={project.create} />
       </Card>
     </ScreenFrame>
   );

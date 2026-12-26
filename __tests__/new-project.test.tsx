@@ -12,7 +12,8 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/components/NavLink', () => ({ NavLink: () => null }));
 jest.mock('@/components/MacPill', () => ({ MacPill: () => null }));
-jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: { name: 'Test Mac', online: true } }) }));
+let mockComputer: { name: string; online: boolean } | null;
+jest.mock('@/hooks/useComputer', () => ({ useComputer: () => ({ computer: mockComputer }) }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (name: string, args: unknown) => (name === 'send_start_request' ? mockSend(args) : { maybeSingle: async () => ({ data: mockState, error: null }) }),
@@ -23,6 +24,7 @@ beforeEach(() => {
   (globalThis as unknown as { expo: { uuidv4: () => string } }).expo.uuidv4 = () => 'id';
   mockSend.mockReset().mockResolvedValue({ data: null, error: null });
   mockBack.mockReset();
+  mockComputer = { name: 'Test Mac', online: true };
 });
 
 async function create(name: string) {
@@ -63,5 +65,24 @@ it('keeps the name when it is already taken', async () => {
   expect(screen.getByText('You already have a folder called blog. Try a different name.')).toBeOnTheScreen();
   expect(screen.getByLabelText('Folder name').props.value).toBe('blog');
   expect(mockBack).not.toHaveBeenCalled();
+  await view.unmount();
+});
+
+it('goes Home and creates nothing without a Mac', async () => {
+  mockComputer = null;
+  const view = await render(<NewProject />);
+  await create('blog');
+  expect(mockBack).toHaveBeenCalledWith('/');
+  expect(mockSend).not.toHaveBeenCalled();
+  await view.unmount();
+});
+
+it('keeps a name like a%20b unchanged on the way back', async () => {
+  mockState = { state: 'done', error: null, task_id: null };
+  const view = await render(<NewProject />);
+  await create('a%20b');
+  const [{ params }] = mockBack.mock.calls[0];
+  // The address decodes once on its own, then useLocalSearchParams decodes once more.
+  expect(decodeURIComponent(params.project)).toBe('a%20b');
   await view.unmount();
 });

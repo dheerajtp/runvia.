@@ -14,7 +14,7 @@ export function pressOnSpace(event: Parameters<NonNullable<PressableProps['onKey
 }
 
 /** "Who does it": Claude Code or Codex. */
-export function ToolSwitch({ tool, onChange }: { tool: Tool | null; onChange: (tool: Tool) => void }) {
+export function ToolSwitch({ tool, disabled, onChange }: { tool: Tool | null; disabled: boolean; onChange: (tool: Tool) => void }) {
   const theme = useTheme();
   return (
     <View accessibilityRole="radiogroup" aria-label="Who does it" style={[styles.switch, { backgroundColor: theme.surface }]}>
@@ -23,6 +23,8 @@ export function ToolSwitch({ tool, onChange }: { tool: Tool | null; onChange: (t
           key={key}
           accessibilityRole="radio"
           aria-checked={tool === key}
+          aria-disabled={disabled}
+          disabled={disabled}
           onPress={() => onChange(key)}
           onKeyDown={(event) => pressOnSpace(event, () => onChange(key))}
           style={[styles.tab, { outlineColor: theme.primary }, tool === key && { backgroundColor: theme.surfaceElevated }]}>

@@ -14,15 +14,17 @@ type Props = {
   onQuery: (query: string) => void;
   chosen: string | null;
   onChoose: (name: string) => void;
+  noMatch: boolean;
   busy: boolean;
 };
 
 /** The projects on the Mac, one of them chosen, and the way to make a new one. */
-export function FolderPicker({ folders, listed, error, query, onQuery, chosen, onChoose, busy }: Props) {
+export function FolderPicker({ folders, listed, error, query, onQuery, chosen, onChoose, noMatch, busy }: Props) {
   const theme = useTheme();
   const note = listed === undefined ? (error ? null : 'Loading your projects…')
     : listed === null ? 'Waiting for your Mac to send its projects. If this stays, restart the helper.'
-    : !folders?.length ? (listed.length ? 'No folder matches.' : 'No projects yet. Press + New project to make one.')
+    : noMatch ? 'No folder matches.'
+    : !folders?.length ? 'No projects yet. Press + New project to make one.'
     : null;
   return (
     <View style={[styles.picker, { backgroundColor: theme.surface }]}>
@@ -45,6 +47,8 @@ export function FolderPicker({ folders, listed, error, query, onQuery, chosen, o
             key={name}
             accessibilityRole="radio"
             aria-checked={chosen === name}
+            aria-disabled={busy}
+            disabled={busy}
             onPress={() => onChoose(name)}
             onKeyDown={(event) => pressOnSpace(event, () => onChoose(name))}
             style={[styles.row, { outlineColor: theme.primary }, chosen === name && { backgroundColor: theme.surfaceElevated }]}>
