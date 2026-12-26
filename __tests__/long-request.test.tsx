@@ -76,8 +76,19 @@ it('offers only Deny when the whole text never arrived', async () => {
 it('cannot be answered from the full view while the Mac is offline', async () => {
   await render(card(asked('r1', long), true));
   await readAll();
+  expect(screen.getByText(/Your Mac is offline/)).toBeOnTheScreen();
   await fireEvent.press(screen.getByText('Approve once'));
   expect(mockAnswer).not.toHaveBeenCalled();
+});
+
+it('says once that an answer failed', async () => {
+  mockAnswer.mockResolvedValueOnce('Your answer did not go through.' as never);
+  await render(card(asked('r1', long)));
+  await readAll();
+  await fireEvent.press(screen.getByText('Approve once'));
+  expect(screen.getAllByText('Your answer did not go through.', { includeHiddenElements: true })).toHaveLength(1);
+  await fireEvent.press(screen.getByText('Back'));
+  expect(screen.getByText('Your answer did not go through.')).toBeOnTheScreen();
 });
 
 it('closes when the request goes, and a new request starts closed', async () => {

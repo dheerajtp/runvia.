@@ -10,6 +10,7 @@ import { useTheme } from '@/theme/useTheme';
 
 type Props = {
   request: PermissionRequest;
+  offline: boolean;
   off: boolean;
   sending: boolean;
   error: string | null;
@@ -19,7 +20,7 @@ type Props = {
 };
 
 /** The whole text of one request. Closing it (Back, Android Back, Escape) answers nothing. */
-export function PermissionFull({ request, off, sending, error, onApprove, onDeny, onClose }: Props) {
+export function PermissionFull({ request, offline, off, sending, error, onApprove, onDeny, onClose }: Props) {
   const theme = useTheme();
   const note = [styles.note, { color: theme.textSecondary }];
   return (
@@ -39,6 +40,7 @@ export function PermissionFull({ request, off, sending, error, onApprove, onDeny
             renderItem={({ item }) => <Text selectable style={[styles.line, { color: theme.textPrimary }]}>{item || ' '}</Text>}
           />
           <View style={[styles.bar, { borderTopColor: theme.border }]}>
+            {offline && <Text style={note}>Your Mac is offline, so this may be out of date.</Text>}
             {!request.whole && <Text style={note}>This is too long to show in full, so you can only deny it.</Text>}
             <View style={styles.buttons}>
               {request.whole && (

@@ -44,10 +44,11 @@ export function PermissionCard({ request, offline }: { request: PermissionReques
           </View>
         </View>
         {sending && <Text accessibilityLiveRegion="polite" style={note}>Sending your answer to your Mac…</Text>}
-        <ErrorMessage message={error} />
+        {/* The full view shows it while open, so it is announced once. */}
+        {!reading && <ErrorMessage message={error} />}
       </Card>
       {reading && (
-        <PermissionFull request={request} off={off} sending={sending} error={error} onApprove={approve} onDeny={deny} onClose={close} />
+        <PermissionFull request={request} offline={offline} off={off} sending={sending} error={error} onApprove={approve} onDeny={deny} onClose={close} />
       )}
     </View>
   );
