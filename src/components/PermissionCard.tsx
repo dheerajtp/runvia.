@@ -23,7 +23,10 @@ export function PermissionCard({ request, offline }: { request: PermissionReques
     <View style={styles.space}>
       <Card>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>{request.title}</Text>
-        <Text selectable numberOfLines={shown.cut ? MAX_LINES : undefined} style={[styles.detail, { color: theme.textPrimary, backgroundColor: theme.background }, shown.cut && styles.long]}>{shown.text}</Text>
+        {/* Padding sits on the box: on a line-clamped Text it lets part of the next line show. */}
+        <View style={[styles.box, { backgroundColor: theme.background }, shown.cut && styles.cutBox]}>
+          <Text selectable numberOfLines={shown.cut ? MAX_LINES : undefined} style={[styles.detail, { color: theme.textPrimary }, shown.cut && styles.long]}>{shown.text}</Text>
+        </View>
         {shown.cut && (
           <Pressable accessibilityRole="button" onPress={read} style={[styles.readAll, { outlineColor: theme.primary }]}>
             <Text style={[styles.readAllText, { color: theme.primary }]}>
@@ -57,8 +60,10 @@ export function PermissionCard({ request, offline }: { request: PermissionReques
 const styles = StyleSheet.create({
   space: { marginTop: 16 },
   title: { fontFamily: fonts.heading, fontSize: 20, marginBottom: 12 },
-  detail: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 15, lineHeight: 22, borderRadius: 12, padding: 16, marginBottom: 16 },
-  long: { fontSize: 14, lineHeight: 21, marginBottom: 4 },
+  box: { borderRadius: 12, padding: 16, marginBottom: 16 },
+  cutBox: { marginBottom: 4 },
+  detail: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 15, lineHeight: 22 },
+  long: { fontSize: 14, lineHeight: 21 },
   readAll: { minHeight: 44, justifyContent: 'center', marginBottom: 8 },
   readAllText: { fontFamily: fonts.strong, fontSize: 14, lineHeight: 21, textAlign: 'center' },
   buttons: { flexDirection: 'row', gap: 12 },
