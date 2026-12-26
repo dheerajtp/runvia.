@@ -8,6 +8,25 @@ import { sessionFile } from './sessionFile.ts';
 
 const real = realpathSync.native; // unlike the plain one, also corrects capitals
 
+/** Tells folders apart by what they are, not by how the path is written. A link is itself, not its target. */
+function identity(path: string) {
+  const { dev, ino } = lstatSync(path, { bigint: true });
+  return `${dev}:${ino}`;
+}
+
+/** Whether `main` is the home folder or holds it, also when reached by another path such as /System/Volumes/Data. */
+function holdsHome(main: string) {
+  const home = real(homedir());
+  const parts = home.split('/').slice(1);
+  return [...parts, ''].some((_, i) => {
+    try {
+      return identity(join(main, ...parts.slice(i))) === identity(home);
+    } catch {
+      return false; // nothing there
+    }
+  });
+}
+
 /** Where the main folder really is. Throws in plain words when it cannot be used. */
 export function mainFolder(path: string) {
   const refuse = (why: string) => new Error(`RUNVIA_MAIN_FOLDER ${why}. Change it in .env, then restart.`);
@@ -19,8 +38,7 @@ export function mainFolder(path: string) {
   } catch {
     throw refuse('is not a folder on this Mac');
   }
-  const home = real(homedir());
-  if (main === '/' || `${home}/`.startsWith(`${main}/`)) {
+  if (main === '/' || holdsHome(main)) {
     throw refuse('cannot be your home folder or a folder around it. Use a folder that holds only your projects');
   }
   return main;
@@ -62,8 +80,7 @@ export type Trust = { get: (key: string) => boolean | undefined; set: (key: stri
 /** One per agent and folder. A folder that was replaced gets another key, so the owner is asked again. */
 export function trustKey(tool: Agent, folder: string) {
   const path = real(folder);
-  const { dev, ino } = statSync(path, { bigint: true });
-  return `${tool}:${dev}:${ino}:${path}`;
+  return `${tool}:${identity(path)}:${path}`;
 }
 
 /** The owner's trust answers, kept between runs. Anything unreadable counts as not answered, never as yes. */

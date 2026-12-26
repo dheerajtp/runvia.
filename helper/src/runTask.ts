@@ -28,6 +28,7 @@ export type Task = {
   folderName: string;
   trusted: boolean;
   tool?: Agent;
+  unchanged?: () => boolean; // checked right before each turn: false when the folder is no longer the one agreed to
   onStart?: (task: string | null) => void; // its id once the server has it, or null when it could not start
 };
 /** What the owner can still do to a task: stop its current turn, or give it another message. */
@@ -47,9 +48,9 @@ const answerCheckSeconds = 2;
 const words = { working: 'is working', waiting: 'is waiting for an answer', finished: 'finished', stopped: 'stopped' };
 
 /** Runs one task and keeps its status on the server. Approves and answers only what the owner did in the app. */
-export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted, tool = 'claude', onStart }: Task, { claude, codex, env, say, wait, running, hold }: Tools) {
-  const title = prompt.slice(0, 100);
-  const shown = visible(title); // may come from the app: no control codes in this window
+export async function runTask(client: SupabaseClient, { prompt, folder, folderName, trusted, tool = 'claude', unchanged, onStart }: Task, { claude, codex, env, say, wait, running, hold }: Tools) {
+  const title = [...prompt].slice(0, 100).join(''); // whole characters, so an emoji is not split
+  const shown = visible(title.replace(/[\n\t]/g, ' ')); // may come from the app: no control codes in this window
   const started = await client.rpc('start_task', { title, folder: folderName, tool });
   if (started.error || !started.data) {
     onStart?.(null);
@@ -118,6 +119,7 @@ export async function runTask(client: SupabaseClient, { prompt, folder, folderNa
     ended = false;
     const release = hold();
     try {
+      if (unchanged?.() === false) throw new Error('The project folder was moved or replaced, so the task was stopped.');
       finished = await run(text, stopper);
     } catch (error) {
       if (!stopper.signal.aborted) say((error as Error).message);

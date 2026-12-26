@@ -38,8 +38,9 @@ export async function askTasks({ ask, say }: Talk, start: (task: NewTask) => voi
       let trusted = trust.get(key); // asked once per folder and agent
       if (trusted === undefined) {
         say(`A folder's own ${own[tool]} can run commands without asking.`);
-        trusted = (await ask('Do you trust this folder and want to use them? (y/n) ')).trim().toLowerCase() === 'y';
-        trust.set(key, trusted);
+        const answer = (await ask('Do you trust this folder and want to use them? (y/n) ')).trim().toLowerCase();
+        trusted = answer === 'y' || answer === 'yes';
+        if (trusted || answer === 'n' || answer === 'no') trust.set(key, trusted); // anything else: not trusted this time only
       }
       const prompt = (await ask(`What should ${tool === 'codex' ? 'Codex' : 'Claude'} do? `)).trim();
       if (prompt) start({ prompt, folder, folderName: basename(folder) || folder, trusted, tool });

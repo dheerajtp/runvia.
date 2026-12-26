@@ -4,8 +4,9 @@ import { createProject, findProject, listProjects, mainFolder, trustKey, type Tr
 import type { Agent, Task } from './runTask.ts';
 
 const checkSeconds = 2;
+const uuid = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 /** `tool` null means: create a project with this name. */
-type Request = { id: string; folder: string; trust: boolean | null } & ({ tool: null } | { tool: Agent; prompt: string });
+type Request = { folder: string; trust: boolean | null } & ({ tool: null } | { tool: Agent; prompt: string });
 type Outcome = { task: string | null; error: string | null };
 type Tools = {
   trust: Trust;
@@ -15,8 +16,8 @@ type Tools = {
 };
 
 function sound(row: unknown): row is Request {
-  const { id, folder, tool, prompt, trust } = (row ?? {}) as Record<string, unknown>;
-  return typeof id === 'string' && typeof folder === 'string' && (trust === null || typeof trust === 'boolean')
+  const { folder, tool, prompt, trust } = (row ?? {}) as Record<string, unknown>;
+  return typeof folder === 'string' && (trust === null || typeof trust === 'boolean')
     && (tool === null || ((tool === 'claude' || tool === 'codex') && typeof prompt === 'string' && !!prompt.trim()));
 }
 
@@ -37,7 +38,8 @@ export async function startRequests(client: SupabaseClient, folder: string, { tr
     const { data, error } = await client.rpc('publish_folders', { names });
     if (error) return;
     published = list;
-    if (data === false && !told && !gone.aborted) {
+    // Also false once this Mac is disconnected; report_in gives null then.
+    if (data === false && !told && (await client.rpc('report_in')).data !== null) {
       told = true;
       say('There are too many folders in your main folder to show in the app.');
     }
@@ -67,9 +69,17 @@ export async function startRequests(client: SupabaseClient, folder: string, { tr
       trusted = request.trust;
       trust.set(key, trusted);
     }
-    const { prompt, tool } = request;
+    const { tool } = request;
+    const unchanged = () => {
+      try {
+        const now = findProject(mainFolder(folder), request.folder);
+        return !!now && trustKey(tool, now) === key;
+      } catch {
+        return false;
+      }
+    };
     const task = await new Promise<string | null>((onStart, failed) => {
-      start({ prompt, folder: project, folderName: request.folder, trusted, tool, onStart }).catch(failed);
+      start({ prompt: request.prompt.trim(), folder: project, folderName: request.folder, trusted, tool, unchanged, onStart }).catch(failed);
     });
     if (!task) return refuse('failed');
     say(`Started a task in "${request.folder}" from the app.`);
@@ -80,11 +90,16 @@ export async function startRequests(client: SupabaseClient, folder: string, { tr
     await publish();
     if (gone.aborted) break;
     const { data } = await client.rpc('take_start_request'); // nothing while offline
-    for (const request of Array.isArray(data) ? data : []) {
-      if (gone.aborted || !sound(request)) continue;
-      // The reason stays on this Mac; the app gets only a code.
-      const outcome = await act(request).catch((): Outcome => ({ task: null, error: 'failed' }));
-      while (!gone.aborted && (await client.rpc('finish_start_request', { request: request.id, ...outcome })).error) await wait(checkSeconds);
+    for (const row of Array.isArray(data) ? data : []) {
+      const id: unknown = row?.id;
+      if (gone.aborted || typeof id !== 'string' || !uuid.test(id)) continue; // the server would refuse such an id forever
+      let outcome: Outcome = { task: null, error: 'failed' };
+      try {
+        if (sound(row)) outcome = await act(row);
+      } catch {
+        // The reason stays on this Mac; the app gets only the code.
+      }
+      while (!gone.aborted && (await client.rpc('finish_start_request', { request: id, ...outcome })).error) await wait(checkSeconds);
     }
     await wait(checkSeconds);
   }
